@@ -22,6 +22,10 @@ async function waitFor(path, id) {
   throw new Error(`${path}/${id} did not finish in 4 minutes`);
 }
 
+const models = await (await fetch(`${API}/models?modality=slg`, { headers: auth })).json();
+console.log("slg models:", JSON.stringify((models.data ?? []).map((m) => `${m.id}:${m.status}`)));
+const slgModel = process.env.SLG_MODEL || (models.data ?? []).find((m) => m.status === "active")?.id || "slg.3.md";
+console.log("using", slgModel);
 const orders = JSON.parse(await readFile(process.env.ORDERS_FILE || "eval/orders.json", "utf8"));
 const limit = Number(process.env.LIMIT || orders.length);
 const avatar = process.env.AVATAR || "v2-subject-2";
@@ -30,8 +34,9 @@ const rows = [];
 for (const order of orders.slice(0, limit)) {
   const row = { id: order.id, said: order.text };
   try {
-    const gen = await waitFor("/sign/generations", (await create("/sign/generations", { input: { text: order.text }, avatar })).id);
+    const gen = await waitFor("/sign/generations", (await create("/sign/generations", { model: slgModel, input: { text: order.text }, avatar })).id);
     row.generation = { status: gen.status, seconds: gen.usage?.input_seconds ?? gen.usage ?? null, error: gen.error ?? null };
+    console.log("generation output shape:", JSON.stringify(gen.output).replace(/https:\/\/[^"]+/g, "<url>").slice(0, 400));
     const url = gen.output?.url ?? gen.output?.download_url ?? gen.output?.file?.url;
     if (gen.status !== "completed" || !url) throw new Error(`generation ${gen.status}, output keys ${Object.keys(gen.output ?? {})}`);
     for (const model of (process.env.MODELS || "iris.5.glance").split(",")) {

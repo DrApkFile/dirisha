@@ -8,7 +8,7 @@ export default handler(["POST"], async (req, res) => {
   const correction = str(body.correction, 500);
   if (!segmentId || !/^seg_[A-Za-z0-9_-]+$/.test(segmentId)) return fail(res, 400, "invalid_parameter", "segmentId must be a seg_ id");
   const out = await call<unknown>("/feedback", {
-    body: { segment_id: segmentId, rating: "negative", ...(correction ? { correction } : {}), comment: "Corrected by drive-thru crew in Dirisha" },
+    body: { segment_id: segmentId, rating: "bad", ...(correction ? { correction } : {}), comment: "Corrected by drive-thru crew in Dirisha" },
   });
   res.status(200).json({ ok: true, feedback: out });
 });
