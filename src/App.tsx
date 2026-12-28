@@ -36,6 +36,8 @@ export function App() {
   const [fixing, setFixing] = useState<string | null>(null);
   const [fixText, setFixText] = useState("");
   const [fixSent, setFixSent] = useState<string | null>(null);
+  /** The order is only sent to the kitchen after the window has signed it back to the driver. */
+  const [readBackDone, setReadBackDone] = useState(false);
 
   const driverVideo = useRef<HTMLVideoElement>(null);
   const avatarVideo = useRef<HTMLVideoElement>(null);
@@ -47,6 +49,7 @@ export function App() {
     setPhase("heard");
     setSentToKitchen(null);
     setFixSent(null);
+    setReadBackDone(false);
   }, []);
 
   /** The avatar signs to the driver: over the live call when there is one, otherwise as a video. */
@@ -249,11 +252,12 @@ export function App() {
                 </div>
               )}
               <div className="actions">
-                <button className="primary" onClick={() => void sign(readBack(order))} disabled={phase === "replying"}>
+                <button className="primary" onClick={() => { void sign(readBack(order)); if (order.complete) setReadBackDone(true); }} disabled={phase === "replying"}>
                   {order.complete ? "Sign the order back" : "Sign the question"}
                 </button>
-                <button onClick={() => setSentToKitchen(order)} disabled={!order.complete}>Send to kitchen</button>
+                <button onClick={() => setSentToKitchen(order)} disabled={!order.complete || !readBackDone} title={readBackDone ? "" : "Sign the order back to the driver first"}>Send to kitchen</button>
               </div>
+              {order.complete && !readBackDone && <p className="muted">Sign the order back first, so the driver can catch a wrong number or item.</p>}
               {sentToKitchen && <p className="ok">Ticket sent to the kitchen: {sentToKitchen.lines.length} items, {formatCents(sentToKitchen.total)}.</p>}
 
               <div className="fix">
