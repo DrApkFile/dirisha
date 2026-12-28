@@ -51,14 +51,21 @@ crew reply ──slg.render──▶ Sign-Speak avatar ──WebRTC──▶ scr
 
 ## Results
 
-Loopback test: Sign-Speak's avatar signs 24 orders (19 plain, 5 that should make Dirisha ask a question), IRIS 5 reads each one back, and the parser makes the ticket. Scored by `scripts/score.ts` against `eval/orders.json`.
+Loopback test: Sign-Speak's avatar signs 24 orders (19 plain, 5 that should make Dirisha ask a question), IRIS 5 reads each one back, and the parser makes the ticket. Scored by `scripts/score.ts` against `eval/orders.json`. Raw runs are kept in `eval/runs/`.
 
-| Model | Tickets exactly right | Text read back word for word |
-|---|---|---|
-| iris.5.glance | — | — |
-| iris.5.glimpse | — | — |
+| Run (Dec 28, iris.5.glance) | Ticket exactly right | Wrong, but Dirisha asked the driver | Wrong and not caught by the parser |
+|---|---|---|---|
+| Run A | 9 | 11 | 4 |
+| Run B, no hint | 6 | 14 | 4 |
+| Run B, with a menu hint | 7 | 14 | 3 |
 
-Read this as a ceiling, not real-world accuracy: the avatar signs more cleanly than a person in a car. The parser itself gets all 24 tickets right when given the exact sentence (`src/order/eval-orders.test.ts`).
+What we learned:
+
+- **Numbers and drink sizes are the hard part.** "Four burgers" came back as "five", "two cones" as "cones", "medium" as "a cup of". Item names mostly survive; "milkshake" often comes back as "milk" and "coke" once as "fry".
+- **A menu hint barely helps.** Giving IRIS 5 the menu as its `hint` turned one more order right.
+- **So the window always signs the order back.** Every "not caught by the parser" case above is a wrong number or one swapped item. The read-back shows the driver "You ordered five burgers", and the kitchen only gets the ticket after that read-back. Dirisha's crew screen won't send a ticket before it.
+
+Read these numbers as a rough guide: the avatar's signing is not a person's, and run-to-run changes in the avatar's clips moved the score by 3 orders. The parser itself gets all 24 tickets right when given the exact sentence (`src/order/eval-orders.test.ts`).
 
 ## Run it yourself
 
