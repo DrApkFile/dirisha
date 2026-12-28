@@ -39,9 +39,13 @@ for (const order of orders.slice(0, limit)) {
     console.log("generation output shape:", JSON.stringify(gen.output).replace(/https:\/\/[^"]+/g, "<url>").slice(0, 400));
     const url = gen.output?.url ?? gen.output?.download_url ?? gen.output?.file?.url;
     if (gen.status !== "completed" || !url) throw new Error(`generation ${gen.status}, output keys ${Object.keys(gen.output ?? {})}`);
+    const hint = "A customer ordering at a fast-food drive-thru. Menu: burger, cheeseburger, chicken sandwich, chicken nuggets, veggie wrap, fries, side salad, coke, water, coffee, milkshake, ice cream cone. Sizes: small, medium, large. Quantities: one to ten.";
     for (const model of (process.env.MODELS || "iris.5.glance").split(",")) {
-      const tx = await waitFor("/sign/translations", (await create("/sign/translations", { model, input: { url } })).id);
-      row[model] = { status: tx.status, text: tx.text ?? null, segments: tx.segments?.length ?? 0, usage: tx.usage ?? null, error: tx.error ?? null };
+      for (const withHint of (process.env.HINTS || "no,yes").split(",")) {
+        const body = { model, input: { file_id: gen.output.file_id }, ...(withHint === "yes" ? { hint } : {}) };
+        const tx = await waitFor("/sign/translations", (await create("/sign/translations", body)).id);
+        row[withHint === "yes" ? `${model}+hint` : model] = { status: tx.status, text: tx.text ?? null, segments: tx.segments?.length ?? 0, usage: tx.usage ?? null, error: tx.error ?? null };
+      }
     }
   } catch (e) {
     row.error = String(e.message || e).slice(0, 500);

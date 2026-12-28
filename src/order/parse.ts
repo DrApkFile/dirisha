@@ -104,6 +104,37 @@ function findItems(words: readonly string[]): AliasHit[] {
 }
 
 /** A count word beats an article: "a couple of burgers" is 2, "a burger" is 1. */
+/**
+ * Menu items a misheard word may have meant: "milk" -> Milkshake, "cokes" -> Cola. Only offered as a
+ * question to the driver, never put on the ticket.
+ */
+function nearestItems(words: readonly string[]): string[] {
+  const found = new Set<string>();
+  for (const raw of words) {
+    const w = singular(raw);
+    if (w.length < 3 || FILLER.has(w) || w in SIZE_WORDS || w in NUMBER_WORDS) continue;
+    for (const item of MENU) {
+      for (const alias of item.aliases) {
+        for (const part of alias.split(" ").map(singular)) {
+          if (part.length < 4) continue;
+          if (part.startsWith(w) || w.startsWith(part) || editDistance(w, part) <= 1) found.add(item.name);
+        }
+      }
+    }
+  }
+  return [...found].slice(0, 3);
+}
+
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 1) return 2;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) dp[0]![j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i]![j] = Math.min(dp[i - 1]![j]! + 1, dp[i]![j - 1]! + 1, dp[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return dp[a.length]![b.length]!;
+}
+
 function readQuantity(words: readonly string[]): number {
   for (const w of words) {
     if (/^\d+$/.test(w)) {
@@ -147,10 +178,15 @@ export function parseClause(clause: string): TicketLine | Question | null {
   const hits = findItems(words);
   if (hits.length === 0) {
     // Only modifiers or sizes left ("no onions") with no item: not an order line on its own.
-    const onlyNoise = meaningful.every(
+    // A clause with no item is only a modifier ("no onions") if it says so with "no", "extra" and the like.
+    // "a large milk" has no such word: that's an item we don't know, and the driver gets asked.
+    const saysModifier = meaningful.some((w) => MODIFIER_WORDS.has(w));
+    const onlyNoise = saysModifier && meaningful.every(
       (w) => w in SIZE_WORDS || w in NUMBER_WORDS || MODIFIER_WORDS.has(w) || ALL_MODIFIABLE.has(singular(w)),
     );
-    return onlyNoise ? null : { kind: "unknown_item", heard: clause };
+    if (onlyNoise) return null;
+    const near = nearestItems(meaningful);
+    return near.length > 0 ? { kind: "ambiguous_item", heard: clause, options: near } : { kind: "unknown_item", heard: clause };
   }
   if (hits.length > 1) {
     return { kind: "ambiguous_item", heard: clause, options: hits.map((h) => h.item.name) };

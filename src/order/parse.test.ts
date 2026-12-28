@@ -75,6 +75,17 @@ describe("parseOrder asks instead of guessing", () => {
     expect(o.lines).toHaveLength(0);
   });
 
+  it("asks about a near-miss word instead of dropping it ('a large milk' for a milkshake)", () => {
+    const o = parseOrder("Three nuggets and a large milk.");
+    expect(o.lines.map((l) => l.itemId)).toEqual(["nuggets"]);
+    expect(o.questions).toEqual([{ kind: "ambiguous_item", heard: "a large milk", options: ["Milkshake"] }]);
+    expect(o.complete).toBe(false);
+  });
+
+  it("still treats a real modifier clause as a modifier", () => {
+    expect(parseOrder("coffee large, no sugar").questions).toEqual([]);
+  });
+
   it("returns nothing for a greeting", () => {
     const o = parseOrder("Hi, hello, thank you");
     expect(o.lines).toHaveLength(0);
