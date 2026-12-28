@@ -42,7 +42,7 @@ for (const order of orders.slice(0, limit)) {
     const hint = "A customer ordering at a fast-food drive-thru. Menu: burger, cheeseburger, chicken sandwich, chicken nuggets, veggie wrap, fries, side salad, coke, water, coffee, milkshake, ice cream cone. Sizes: small, medium, large. Quantities: one to ten.";
     for (const model of (process.env.MODELS || "iris.5.glance").split(",")) {
       for (const withHint of (process.env.HINTS || "no,yes").split(",")) {
-        const body = { model, input: { file_id: gen.output.file_id }, ...(withHint === "yes" ? { hint } : {}) };
+        const body = { model, input: { url }, ...(withHint === "yes" ? { hint } : {}) };
         const tx = await waitFor("/sign/translations", (await create("/sign/translations", body)).id);
         row[withHint === "yes" ? `${model}+hint` : model] = { status: tx.status, text: tx.text ?? null, segments: tx.segments?.length ?? 0, usage: tx.usage ?? null, error: tx.error ?? null };
       }
