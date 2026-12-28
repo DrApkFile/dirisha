@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node scripts/auth-check.mjs
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - run: node scripts/probe.mjs
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
