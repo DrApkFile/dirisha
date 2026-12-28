@@ -14,7 +14,7 @@ export function handler(methods: readonly string[], fn: (req: VercelRequest, res
     } catch (e) {
       if (e instanceof SignSpeakError) {
         // Never echo upstream detail that might include our key; Sign-Speak's messages don't, but keep it short.
-        return fail(res, e.status >= 500 ? 502 : e.status, e.code, e.message.slice(0, 300));
+        return fail(res, e.code === "server_not_configured" ? 500 : e.status >= 500 ? 502 : e.status, e.code, e.message.slice(0, 300));
       }
       return fail(res, 500, "internal_error", "Something went wrong on our side");
     }
