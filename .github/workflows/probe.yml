@@ -1,0 +1,31 @@
+name: probe
+on:
+  workflow_dispatch:
+    inputs:
+      clip_url:
+        description: "Optional mp4 URL of a signed clip we may use"
+        required: false
+      reply_text:
+        description: "Optional English reply to render as signing"
+        required: false
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/probe.mjs
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+          CLIP_URL: ${{ inputs.clip_url }}
+          REPLY_TEXT: ${{ inputs.reply_text }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-out
+          path: out/
