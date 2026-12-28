@@ -22,13 +22,3 @@ jobs:
       - run: node scripts/auth-check.mjs
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
-      - run: node scripts/probe.mjs
-        env:
-          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
-          CLIP_URL: ${{ inputs.clip_url }}
-          REPLY_TEXT: ${{ inputs.reply_text }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: probe-out
-          path: out/
