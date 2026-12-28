@@ -2,23 +2,38 @@ name: probe
 on:
   workflow_dispatch:
     inputs:
-      clip_url:
-        description: "Optional mp4 URL of a signed clip we may use"
+      task:
+        description: "auth | contract | loopback"
+        required: true
+        default: auth
+      limit:
+        description: "How many orders for loopback"
         required: false
-      reply_text:
-        description: "Optional English reply to render as signing"
+        default: "1"
+      models:
+        description: "Recognition models for loopback, comma-separated"
         required: false
+        default: iris.5.glance
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: node scripts/auth-check.mjs
+        if: inputs.task == 'auth'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+      - run: node scripts/contract.mjs
+        if: inputs.task == 'contract'
+      - run: node scripts/loopback.mjs
+        if: inputs.task == 'loopback'
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+          LIMIT: ${{ inputs.limit }}
+          MODELS: ${{ inputs.models }}

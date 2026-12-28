@@ -1,0 +1,5 @@
+[
+  { "id": "o01", "text": "I want two cheeseburgers and a large fries.", "expect": [["cheeseburger", 2, null], ["fries", 1, "large"]] },
+  { "id": "o02", "text": "One burger with no onions and a small coke, please.", "expect": [["burger", 1, null], ["cola", 1, "small"]] },
+  { "id": "o03", "text": "Can I get a chicken sandwich and a medium coffee?", "expect": [["chicken-sandwich", 1, null], ["coffee", 1, "medium"]] }
+]

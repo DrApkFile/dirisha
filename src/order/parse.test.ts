@@ -1,0 +1,115 @@
+import { describe, expect, it } from "vitest";
+import { parseOrder, readBack, splitClauses, formatCents } from "./parse";
+
+describe("parseOrder turns a signed order into a ticket", () => {
+  it("reads quantities, sizes and items from a plain sentence", () => {
+    const o = parseOrder("I want two cheeseburgers and a large fries.");
+    expect(o.complete).toBe(true);
+    expect(o.lines.map((l) => [l.itemId, l.quantity, l.size])).toEqual([
+      ["cheeseburger", 2, null],
+      ["fries", 1, "large"],
+    ]);
+    expect(o.total).toBe(2 * 699 + 349);
+  });
+
+  it("reads the terse word order a sign translation can produce", () => {
+    const o = parseOrder("Burger two, coke medium, fries small");
+    expect(o.lines.map((l) => [l.itemId, l.quantity, l.size])).toEqual([
+      ["burger", 2, null],
+      ["cola", 1, "medium"],
+      ["fries", 1, "small"],
+    ]);
+  });
+
+  it("counts 'a couple of' as two, not one", () => {
+    expect(parseOrder("a couple of burgers").lines[0]?.quantity).toBe(2);
+  });
+
+  it("accepts digits and caps silly quantities", () => {
+    expect(parseOrder("3 nuggets").lines[0]?.quantity).toBe(3);
+    expect(parseOrder("500 nuggets").lines[0]?.quantity).toBe(1);
+  });
+
+  it("keeps 'no onions' on the item it belongs to", () => {
+    const o = parseOrder("A burger with no onions and a small coke");
+    expect(o.lines[0]).toMatchObject({ itemId: "burger", without: ["onion"] });
+    expect(o.lines[1]).toMatchObject({ itemId: "cola", size: "small" });
+  });
+
+  it("attaches a trailing modifier clause to the line before it", () => {
+    const o = parseOrder("cheeseburger, no pickles");
+    expect(o.lines).toHaveLength(1);
+    expect(o.lines[0]?.without).toEqual(["pickle"]);
+  });
+
+  it("ignores modifiers the item can't take", () => {
+    expect(parseOrder("water with no onions").lines[0]?.without).toEqual([]);
+  });
+
+  it("does not mistake 'cheese burger' for a plain burger", () => {
+    expect(parseOrder("one cheese burger").lines[0]?.itemId).toBe("cheeseburger");
+  });
+
+  it("does not mistake a chicken burger for a burger", () => {
+    expect(parseOrder("chicken burger please").lines[0]?.itemId).toBe("chicken-sandwich");
+  });
+});
+
+describe("parseOrder asks instead of guessing", () => {
+  it("asks for a size when a sized item has none", () => {
+    const o = parseOrder("a coke");
+    expect(o.complete).toBe(false);
+    expect(o.lines).toHaveLength(0);
+    expect(o.questions).toEqual([{ kind: "needs_size", heard: "a coke", itemId: "cola", name: "Cola" }]);
+  });
+
+  it("flags items that are not on the menu", () => {
+    const o = parseOrder("a burger and a pizza");
+    expect(o.lines.map((l) => l.itemId)).toEqual(["burger"]);
+    expect(o.questions[0]).toMatchObject({ kind: "unknown_item", heard: "a pizza" });
+  });
+
+  it("asks which one when one clause names two items", () => {
+    const o = parseOrder("burger milkshake");
+    expect(o.questions[0]).toMatchObject({ kind: "ambiguous_item" });
+    expect(o.lines).toHaveLength(0);
+  });
+
+  it("returns nothing for a greeting", () => {
+    const o = parseOrder("Hi, hello, thank you");
+    expect(o.lines).toHaveLength(0);
+    expect(o.questions).toHaveLength(0);
+    expect(o.complete).toBe(false);
+  });
+
+  it("returns nothing for empty text", () => {
+    expect(parseOrder("").lines).toHaveLength(0);
+  });
+});
+
+describe("readBack is what the avatar signs back", () => {
+  it("repeats the order and the total, then confirms", () => {
+    expect(readBack(parseOrder("two burgers and a large fries"))).toBe(
+      "You ordered 2 Burgers and one large Fries. Your total is $15.47. Is that right?",
+    );
+  });
+
+  it("asks the open question instead of confirming", () => {
+    expect(readBack(parseOrder("a burger and a coke"))).toBe(
+      "You ordered one Burger. Your total is $5.99. What size cola: small, medium or large?",
+    );
+  });
+
+  it("says it caught nothing when nothing was ordered", () => {
+    expect(readBack(parseOrder("hello"))).toMatch(/did not catch an order/);
+  });
+});
+
+describe("helpers", () => {
+  it("splits on commas, 'and' and full stops", () => {
+    expect(splitClauses("Burger, fries and a coke. Thanks")).toEqual(["burger", "fries", "a coke", "thanks"]);
+  });
+  it("formats cents", () => {
+    expect(formatCents(1547)).toBe("$15.47");
+  });
+});

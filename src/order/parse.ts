@@ -1,0 +1,250 @@
+import { MENU, type MenuItem, type Size, isSized, priceOf } from "./menu";
+
+/** One line of a ticket the parser is sure about. */
+export interface TicketLine {
+  readonly itemId: string;
+  readonly name: string;
+  readonly quantity: number;
+  readonly size: Size | null;
+  readonly without: readonly string[];
+  readonly extra: readonly string[];
+  /** Cents for the whole line. */
+  readonly lineTotal: number;
+  /** The words of the signer's sentence this line came from. */
+  readonly heard: string;
+}
+
+/** Something the parser will not guess about. The crew or the avatar must ask. */
+export type Question =
+  | { readonly kind: "unknown_item"; readonly heard: string }
+  | { readonly kind: "needs_size"; readonly heard: string; readonly itemId: string; readonly name: string }
+  | { readonly kind: "ambiguous_item"; readonly heard: string; readonly options: readonly string[] };
+
+export interface ParsedOrder {
+  readonly lines: readonly TicketLine[];
+  readonly questions: readonly Question[];
+  /** Cents. Only counts the lines the parser is sure about. */
+  readonly total: number;
+  /** True when every part of the sentence became a ticket line. */
+  readonly complete: boolean;
+}
+
+const NUMBER_WORDS: Readonly<Record<string, number>> = {
+  a: 1, an: 1, one: 1, single: 1, two: 2, couple: 2, pair: 2, three: 3, four: 4, five: 5,
+  six: 6, seven: 7, eight: 8, nine: 9, ten: 10, dozen: 12,
+};
+
+const SIZE_WORDS: Readonly<Record<string, Size>> = {
+  small: "small", little: "small", regular: "medium", medium: "medium", large: "large", big: "large",
+};
+
+/** Filler a translation of signing often carries; dropped before matching. */
+const FILLER = new Set([
+  "i", "me", "my", "we", "us", "want", "wants", "would", "like", "please", "can", "could", "get", "give",
+  "have", "order", "ordering", "for", "the", "of", "some", "also", "too", "plus", "then", "and", "with",
+  "thank", "thanks", "you", "hi", "hello", "hey", "yes", "ok", "okay", "will", "take", "need", "it", "that",
+  "is", "all", "be", "to", "just", "um", "so", "let", "lets", "let's", "im", "i'm", "id", "i'd", "order:",
+]);
+
+const MAX_QUANTITY = 20;
+
+const MODIFIER_WORDS = new Set(["no", "without", "hold", "extra", "more", "double"]);
+const ALL_MODIFIABLE = new Set(MENU.flatMap((m) => m.modifiable ?? []));
+
+export function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9\s,;.!?-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Splits an order sentence into one clause per item. */
+export function splitClauses(text: string): string[] {
+  return normalize(text)
+    .split(/\s*(?:[,;.!?]|\band\b|\bplus\b|\balso\b|\bthen\b|\bwith a\b|\band a\b)\s*/)
+    .map((c) => c.trim())
+    .filter((c) => c.length > 0);
+}
+
+function singular(word: string): string {
+  if (word.endsWith("ies") && word.length > 4) return word.slice(0, -3) + "y";
+  if (word.endsWith("es") && /(ch|sh|x|s)es$/.test(word)) return word.slice(0, -2);
+  if (word.endsWith("s") && !word.endsWith("ss") && word.length > 3) return word.slice(0, -1);
+  return word;
+}
+
+interface AliasHit {
+  readonly item: MenuItem;
+  readonly start: number;
+  readonly length: number;
+}
+
+/** Every menu item whose alias appears in the words, longest alias first per item. */
+function findItems(words: readonly string[]): AliasHit[] {
+  const singularWords = words.map(singular);
+  const hits: AliasHit[] = [];
+  for (const item of MENU) {
+    let best: AliasHit | null = null;
+    for (const alias of item.aliases) {
+      const aliasWords = alias.split(" ").map(singular);
+      for (let i = 0; i + aliasWords.length <= singularWords.length; i++) {
+        if (aliasWords.every((w, j) => singularWords[i + j] === w)) {
+          if (best === null || aliasWords.length > best.length) best = { item, start: i, length: aliasWords.length };
+        }
+      }
+    }
+    if (best) hits.push(best);
+  }
+  // A hit inside a longer hit of another item ("cheese" inside "cheeseburger" style overlaps) is dropped.
+  return hits.filter(
+    (h) => !hits.some((o) => o !== h && o.length > h.length && o.start <= h.start && h.start + h.length <= o.start + o.length),
+  );
+}
+
+/** A count word beats an article: "a couple of burgers" is 2, "a burger" is 1. */
+function readQuantity(words: readonly string[]): number {
+  for (const w of words) {
+    if (/^\d+$/.test(w)) {
+      const n = Number(w);
+      if (n >= 1 && n <= MAX_QUANTITY) return n;
+    }
+    if (w === "a" || w === "an") continue;
+    const n = NUMBER_WORDS[w];
+    if (n !== undefined) return n;
+  }
+  return 1;
+}
+
+function readSize(words: readonly string[]): Size | null {
+  for (const w of words) {
+    const s = SIZE_WORDS[w];
+    if (s) return s;
+  }
+  return null;
+}
+
+function readModifiers(words: readonly string[], item: MenuItem): { without: string[]; extra: string[] } {
+  const without: string[] = [];
+  const extra: string[] = [];
+  const allowed = new Set(item.modifiable ?? []);
+  for (let i = 0; i < words.length - 1; i++) {
+    const target = singular(words[i + 1] ?? "");
+    if (!allowed.has(target)) continue;
+    if (words[i] === "no" || words[i] === "without" || words[i] === "hold") without.push(target);
+    if (words[i] === "extra" || words[i] === "more" || words[i] === "double") extra.push(target);
+  }
+  return { without, extra };
+}
+
+/** Turns one clause into a ticket line, or a question when it can't be sure. */
+export function parseClause(clause: string): TicketLine | Question | null {
+  const words = clause.split(" ").filter((w) => w.length > 0);
+  const meaningful = words.filter((w) => !FILLER.has(w));
+  if (meaningful.length === 0) return null;
+
+  const hits = findItems(words);
+  if (hits.length === 0) {
+    // Only modifiers or sizes left ("no onions") with no item: not an order line on its own.
+    const onlyNoise = meaningful.every(
+      (w) => w in SIZE_WORDS || w in NUMBER_WORDS || MODIFIER_WORDS.has(w) || ALL_MODIFIABLE.has(singular(w)),
+    );
+    return onlyNoise ? null : { kind: "unknown_item", heard: clause };
+  }
+  if (hits.length > 1) {
+    return { kind: "ambiguous_item", heard: clause, options: hits.map((h) => h.item.name) };
+  }
+  const hit = hits[0]!;
+  const item = hit.item;
+  const quantity = readQuantity(words);
+  const size = isSized(item) ? readSize(words) : null;
+  if (isSized(item) && size === null) {
+    return { kind: "needs_size", heard: clause, itemId: item.id, name: item.name };
+  }
+  const unit = priceOf(item, size);
+  if (unit === null) return { kind: "needs_size", heard: clause, itemId: item.id, name: item.name };
+  const { without, extra } = readModifiers(words, item);
+  return { itemId: item.id, name: item.name, quantity, size, without, extra, lineTotal: unit * quantity, heard: clause };
+}
+
+function isQuestion(x: TicketLine | Question): x is Question {
+  return "kind" in x;
+}
+
+/**
+ * The only path from recognized signing to a kitchen ticket. Deterministic: the
+ * model translates, this code decides. Anything it is not sure about becomes a
+ * question, never a guess.
+ */
+export function parseOrder(text: string): ParsedOrder {
+  const lines: TicketLine[] = [];
+  const questions: Question[] = [];
+  for (const clause of splitClauses(text)) {
+    const result = parseClause(clause);
+    if (result === null) {
+      // "no onions" after "a burger": attach to the previous line if that item allows it.
+      const last = lines.at(-1);
+      if (last) {
+        const item = MENU.find((m) => m.id === last.itemId)!;
+        const mods = readModifiers(clause.split(" "), item);
+        if (mods.without.length || mods.extra.length) {
+          lines[lines.length - 1] = {
+            ...last,
+            without: [...last.without, ...mods.without],
+            extra: [...last.extra, ...mods.extra],
+            heard: `${last.heard}, ${clause}`,
+          };
+        }
+      }
+      continue;
+    }
+    if (isQuestion(result)) questions.push(result);
+    else lines.push(result);
+  }
+  const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+  return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
+}
+
+export function formatCents(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+/** The sentence the avatar signs back to the driver. Plain English for the generation model. */
+export function readBack(order: ParsedOrder): string {
+  if (order.lines.length === 0 && order.questions.length === 0) {
+    return "Sorry, I did not catch an order. Please sign it again.";
+  }
+  const parts = order.lines.map((l) => {
+    const size = l.size ? `${l.size} ` : "";
+    const name = l.quantity > 1 ? `${l.quantity} ${size}${plural(l.name)}` : `one ${size}${l.name}`;
+    const mods = [...l.without.map((w) => `no ${w}`), ...l.extra.map((e) => `extra ${e}`)];
+    return mods.length ? `${name} with ${mods.join(" and ")}` : name;
+  });
+  const asks = order.questions.map(askFor);
+  const said = parts.length ? `You ordered ${joinList(parts)}. Your total is ${formatCents(order.total)}.` : "";
+  return [said, ...asks, order.complete ? "Is that right?" : ""].filter(Boolean).join(" ");
+}
+
+export function askFor(q: Question): string {
+  switch (q.kind) {
+    case "needs_size":
+      return `What size ${q.name.toLowerCase()}: small, medium or large?`;
+    case "ambiguous_item":
+      return `Did you mean ${joinList(q.options.map((o) => o.toLowerCase()), "or")}?`;
+    case "unknown_item":
+      return "Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.";
+  }
+}
+
+function plural(name: string): string {
+  if (/\(\d+\)$/.test(name)) return name;
+  if (name.endsWith("s")) return name;
+  if (name.endsWith("ch") || name.endsWith("sh")) return `${name}es`;
+  return `${name}s`;
+}
+
+function joinList(items: readonly string[], last = "and"): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}`;
+}
