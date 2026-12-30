@@ -1,0 +1,36 @@
+{
+  "measured_at": "2026-12-30T04:03:02.104Z",
+  "mint_ms": [
+    224,
+    69,
+    229,
+    32,
+    34,
+    33,
+    34,
+    33,
+    34,
+    32
+  ],
+  "generation_ms": [
+    3124,
+    5264,
+    3371,
+    3370,
+    3136,
+    3134
+  ],
+  "notes": "mint = POST /realtime/client_secrets with Dirisha's lane session; generation = create to completed for a 6-8 word reply",
+  "summary": {
+    "mint": {
+      "n": 10,
+      "p50": 34,
+      "p95": 229
+    },
+    "generation": {
+      "n": 6,
+      "p50": 3370,
+      "p95": 5264
+    }
+  }
+}
