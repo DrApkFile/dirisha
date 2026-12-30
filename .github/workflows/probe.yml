@@ -18,6 +18,10 @@ on:
         description: "Run label for eval"
         required: false
         default: run
+      only:
+        description: "Only these order ids for eval (comma-separated)"
+        required: false
+        default: ""
       limit:
         description: "How many orders for loopback"
         required: false
@@ -74,6 +78,7 @@ jobs:
           MODELS: ${{ inputs.models }}
           HINTS: ${{ inputs.hints }}
           LABEL: ${{ inputs.label }}
+          ONLY: ${{ inputs.only }}
       - uses: actions/setup-python@v5
         if: inputs.task == 'human'
         with:
