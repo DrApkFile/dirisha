@@ -213,7 +213,7 @@ export function parseClause(clause: string): TicketLine | Question | null {
     // Only modifiers or sizes left ("no onions") with no item: not an order line on its own.
     // A clause with no item is only a modifier ("no onions") if it says so with "no", "extra" and the like.
     // "a large milk" has no such word: that's an item we don't know, and the driver gets asked.
-    const saysModifier = meaningful.some((w) => MODIFIER_WORDS.has(w));
+    const saysModifier = meaningful.some((w) => MODIFIER_WORDS.has(w)) || (words[0] === "with" && meaningful.length > 0);
     const onlyNoise = saysModifier && meaningful.every(
       (w) => w in SIZE_WORDS || w in NUMBER_WORDS || MODIFIER_WORDS.has(w) || ALL_MODIFIABLE.has(singular(w)),
     );

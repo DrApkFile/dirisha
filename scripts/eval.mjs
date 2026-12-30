@@ -9,7 +9,8 @@ const label = process.env.LABEL || "run";
 const models = (process.env.MODELS || "iris.5.glance").split(",").map((s) => s.trim()).filter(Boolean);
 const hints = { none: null, short: "Fast-food drive-thru order", menu: "Fast-food drive-thru order. Menu: burger, cheeseburger, chicken sandwich, nuggets, veggie wrap, fries, side salad, coke, water, coffee, milkshake, ice cream cone. Sizes small, medium, large." };
 const hintKeys = (process.env.HINTS || "none").split(",").map((s) => s.trim());
-const orders = JSON.parse(await readFile(set === "test" ? "eval/orders.json" : `eval/${set}-orders.json`, "utf8"));
+const ordersSet = process.env.ORDERS || set;
+const orders = JSON.parse(await readFile(ordersSet === "test" ? "eval/orders.json" : `eval/${ordersSet}-orders.json`, "utf8"));
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
 await mkdir("eval/runs", { recursive: true });
 

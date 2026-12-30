@@ -14,6 +14,14 @@ on:
         description: "Hint variants for eval: none,short,menu"
         required: false
         default: none
+      avatar:
+        description: "avatar for clips (default v2-subject-2)"
+        required: false
+        default: "v2-subject-2"
+      orders:
+        description: "orders file set name, if different from set"
+        required: false
+        default: ""
       label:
         description: "Run label for eval"
         required: false
@@ -74,11 +82,14 @@ jobs:
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
           SET: ${{ inputs.set }}
+          AVATAR: ${{ inputs.avatar }}
+          ORDERS: ${{ inputs.orders }}
       - run: node scripts/eval.mjs
         if: inputs.task == 'eval'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
           SET: ${{ inputs.set }}
+          ORDERS: ${{ inputs.orders }}
           MODELS: ${{ inputs.models }}
           HINTS: ${{ inputs.hints }}
           LABEL: ${{ inputs.label }}

@@ -1,0 +1,1261 @@
+[
+{
+"id": "b001",
+"text": "One burger.",
+"lines": [
+[
+"burger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b002",
+"text": "One cheeseburger.",
+"lines": [
+[
+"cheeseburger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b003",
+"text": "One chicken sandwich.",
+"lines": [
+[
+"chicken-sandwich",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b004",
+"text": "One nuggets.",
+"lines": [
+[
+"nuggets",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b005",
+"text": "Two veggie wraps.",
+"lines": [
+[
+"veggie-wrap",
+2,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b006",
+"text": "Two large fries.",
+"lines": [
+[
+"fries",
+2,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b007",
+"text": "Two side salads.",
+"lines": [
+[
+"salad",
+2,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b008",
+"text": "Two small cokes.",
+"lines": [
+[
+"cola",
+2,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b009",
+"text": "Three waters.",
+"lines": [
+[
+"water",
+3,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b010",
+"text": "Three large coffees.",
+"lines": [
+[
+"coffee",
+3,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b011",
+"text": "Three large milkshakes.",
+"lines": [
+[
+"milkshake",
+3,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b012",
+"text": "Three ice cream cones.",
+"lines": [
+[
+"ice-cream",
+3,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b013",
+"text": "Four burgers.",
+"lines": [
+[
+"burger",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b014",
+"text": "Four cheeseburgers.",
+"lines": [
+[
+"cheeseburger",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b015",
+"text": "Four chicken sandwiches.",
+"lines": [
+[
+"chicken-sandwich",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b016",
+"text": "Four nuggets.",
+"lines": [
+[
+"nuggets",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b017",
+"text": "Five veggie wraps.",
+"lines": [
+[
+"veggie-wrap",
+5,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b018",
+"text": "Five large fries.",
+"lines": [
+[
+"fries",
+5,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b019",
+"text": "Five side salads.",
+"lines": [
+[
+"salad",
+5,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b020",
+"text": "Five small cokes.",
+"lines": [
+[
+"cola",
+5,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b021",
+"text": "Six waters.",
+"lines": [
+[
+"water",
+6,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b022",
+"text": "Six large coffees.",
+"lines": [
+[
+"coffee",
+6,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b023",
+"text": "Six small milkshakes.",
+"lines": [
+[
+"milkshake",
+6,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b024",
+"text": "Six ice cream cones.",
+"lines": [
+[
+"ice-cream",
+6,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b025",
+"text": "Seven burgers.",
+"lines": [
+[
+"burger",
+7,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b026",
+"text": "Seven cheeseburgers.",
+"lines": [
+[
+"cheeseburger",
+7,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b027",
+"text": "Seven chicken sandwiches.",
+"lines": [
+[
+"chicken-sandwich",
+7,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b028",
+"text": "Seven nuggets.",
+"lines": [
+[
+"nuggets",
+7,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b029",
+"text": "Eight veggie wraps.",
+"lines": [
+[
+"veggie-wrap",
+8,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b030",
+"text": "Eight large fries.",
+"lines": [
+[
+"fries",
+8,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b031",
+"text": "Eight side salads.",
+"lines": [
+[
+"salad",
+8,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b032",
+"text": "Eight medium cokes.",
+"lines": [
+[
+"cola",
+8,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b033",
+"text": "Nine waters.",
+"lines": [
+[
+"water",
+9,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b034",
+"text": "Nine large coffees.",
+"lines": [
+[
+"coffee",
+9,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b035",
+"text": "Nine small milkshakes.",
+"lines": [
+[
+"milkshake",
+9,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b036",
+"text": "Nine ice cream cones.",
+"lines": [
+[
+"ice-cream",
+9,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b037",
+"text": "Ten burgers.",
+"lines": [
+[
+"burger",
+10,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b038",
+"text": "Ten cheeseburgers.",
+"lines": [
+[
+"cheeseburger",
+10,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b039",
+"text": "Ten chicken sandwiches.",
+"lines": [
+[
+"chicken-sandwich",
+10,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b040",
+"text": "Ten nuggets.",
+"lines": [
+[
+"nuggets",
+10,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b041",
+"text": "A small fries.",
+"lines": [
+[
+"fries",
+1,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b042",
+"text": "A medium fries.",
+"lines": [
+[
+"fries",
+1,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b043",
+"text": "A large fries.",
+"lines": [
+[
+"fries",
+1,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b044",
+"text": "A small coke.",
+"lines": [
+[
+"cola",
+1,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b045",
+"text": "A medium coke.",
+"lines": [
+[
+"cola",
+1,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b046",
+"text": "A large coke.",
+"lines": [
+[
+"cola",
+1,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b047",
+"text": "A small coffee.",
+"lines": [
+[
+"coffee",
+1,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b048",
+"text": "A medium coffee.",
+"lines": [
+[
+"coffee",
+1,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b049",
+"text": "A large coffee.",
+"lines": [
+[
+"coffee",
+1,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b050",
+"text": "A small milkshake.",
+"lines": [
+[
+"milkshake",
+1,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b051",
+"text": "A medium milkshake.",
+"lines": [
+[
+"milkshake",
+1,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b052",
+"text": "A large milkshake.",
+"lines": [
+[
+"milkshake",
+1,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b053",
+"text": "Give me one water and two cheeseburgers, thank you.",
+"lines": [
+[
+"water",
+1,
+null
+],
+[
+"cheeseburger",
+2,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b054",
+"text": "Two large fries and two medium milkshakes, thank you.",
+"lines": [
+[
+"fries",
+2,
+"large"
+],
+[
+"milkshake",
+2,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b055",
+"text": "Hi, can I get three medium milkshakes and two small cokes, please?",
+"lines": [
+[
+"milkshake",
+3,
+"medium"
+],
+[
+"cola",
+2,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b056",
+"text": "Hi, can I get three cheeseburgers and two medium fries?",
+"lines": [
+[
+"cheeseburger",
+3,
+null
+],
+[
+"fries",
+2,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b057",
+"text": "I want two veggie wraps and one cheeseburger, please.",
+"lines": [
+[
+"veggie-wrap",
+2,
+null
+],
+[
+"cheeseburger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b058",
+"text": "Can I have three cheeseburgers and one nuggets?",
+"lines": [
+[
+"cheeseburger",
+3,
+null
+],
+[
+"nuggets",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b059",
+"text": "Can I have a veggie wrap and a burger?",
+"lines": [
+[
+"veggie-wrap",
+1,
+null
+],
+[
+"burger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b060",
+"text": "A veggie wrap and one small coke, thank you.",
+"lines": [
+[
+"veggie-wrap",
+1,
+null
+],
+[
+"cola",
+1,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b061",
+"text": "Can I have two large coffees and four burgers, thank you?",
+"lines": [
+[
+"coffee",
+2,
+"large"
+],
+[
+"burger",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b062",
+"text": "Two waters and two medium fries, thank you.",
+"lines": [
+[
+"water",
+2,
+null
+],
+[
+"fries",
+2,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b063",
+"text": "Can I have a water and four small fries, please?",
+"lines": [
+[
+"water",
+1,
+null
+],
+[
+"fries",
+4,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b064",
+"text": "Hi, can I get an ice cream cone and one cheeseburger, please?",
+"lines": [
+[
+"ice-cream",
+1,
+null
+],
+[
+"cheeseburger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b065",
+"text": "I'd like three waters and four small milkshakes, please.",
+"lines": [
+[
+"water",
+3,
+null
+],
+[
+"milkshake",
+4,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b066",
+"text": "I want one small coke and one water, please.",
+"lines": [
+[
+"cola",
+1,
+"small"
+],
+[
+"water",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b067",
+"text": "A cheeseburger and four nuggets, please.",
+"lines": [
+[
+"cheeseburger",
+1,
+null
+],
+[
+"nuggets",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b068",
+"text": "Two medium fries and a water, thank you.",
+"lines": [
+[
+"fries",
+2,
+"medium"
+],
+[
+"water",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b069",
+"text": "I'd like two ice cream cones and two medium cokes, thank you.",
+"lines": [
+[
+"ice-cream",
+2,
+null
+],
+[
+"cola",
+2,
+"medium"
+]
+],
+"questions": []
+},
+{
+"id": "b070",
+"text": "Can I have one small coffee and a cheeseburger?",
+"lines": [
+[
+"coffee",
+1,
+"small"
+],
+[
+"cheeseburger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b071",
+"text": "Can I have two burgers and two chicken sandwiches, thank you?",
+"lines": [
+[
+"burger",
+2,
+null
+],
+[
+"chicken-sandwich",
+2,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b072",
+"text": "I'd like two waters and two cheeseburgers, thank you.",
+"lines": [
+[
+"water",
+2,
+null
+],
+[
+"cheeseburger",
+2,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b073",
+"text": "Can I have a medium coffee and a cheeseburger?",
+"lines": [
+[
+"coffee",
+1,
+"medium"
+],
+[
+"cheeseburger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b074",
+"text": "I want three veggie wraps and four ice cream cones, thank you.",
+"lines": [
+[
+"veggie-wrap",
+3,
+null
+],
+[
+"ice-cream",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b075",
+"text": "Give me a cheeseburger and two side salads.",
+"lines": [
+[
+"cheeseburger",
+1,
+null
+],
+[
+"salad",
+2,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b076",
+"text": "I'd like three cheeseburgers and a burger.",
+"lines": [
+[
+"cheeseburger",
+3,
+null
+],
+[
+"burger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b077",
+"text": "Can I have three ice cream cones and four burgers, thank you?",
+"lines": [
+[
+"ice-cream",
+3,
+null
+],
+[
+"burger",
+4,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b078",
+"text": "Give me a burger and one chicken sandwich.",
+"lines": [
+[
+"burger",
+1,
+null
+],
+[
+"chicken-sandwich",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b079",
+"text": "I'd like three medium cokes and one water.",
+"lines": [
+[
+"cola",
+3,
+"medium"
+],
+[
+"water",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b080",
+"text": "Can I have two medium coffees and a chicken sandwich, thank you?",
+"lines": [
+[
+"coffee",
+2,
+"medium"
+],
+[
+"chicken-sandwich",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b081",
+"text": "Give me three chicken sandwiches and one burger, thank you.",
+"lines": [
+[
+"chicken-sandwich",
+3,
+null
+],
+[
+"burger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b082",
+"text": "Can I have three side salads and two large milkshakes?",
+"lines": [
+[
+"salad",
+3,
+null
+],
+[
+"milkshake",
+2,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b083",
+"text": "A burger with no onions.",
+"lines": [
+[
+"burger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b084",
+"text": "A cheeseburger without pickles.",
+"lines": [
+[
+"cheeseburger",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b085",
+"text": "A chicken sandwich with extra sauce.",
+"lines": [
+[
+"chicken-sandwich",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b086",
+"text": "One veggie wrap, no tomato.",
+"lines": [
+[
+"veggie-wrap",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b087",
+"text": "A side salad, no dressing.",
+"lines": [
+[
+"salad",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b088",
+"text": "A small coffee with sugar.",
+"lines": [
+[
+"coffee",
+1,
+"small"
+]
+],
+"questions": []
+},
+{
+"id": "b089",
+"text": "Two burgers with extra cheese.",
+"lines": [
+[
+"burger",
+2,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b090",
+"text": "A large coke with no ice.",
+"lines": [
+[
+"cola",
+1,
+"large"
+]
+],
+"questions": []
+},
+{
+"id": "b091",
+"text": "One cheeseburger with no onions and a water.",
+"lines": [
+[
+"cheeseburger",
+1,
+null
+],
+[
+"water",
+1,
+null
+]
+],
+"questions": []
+},
+{
+"id": "b092",
+"text": "Large fries, no salt.",
+"lines": [
+[
+"fries",
+1,
+"large"
+]
+],
+"questions": []
+}
+]

@@ -216,3 +216,11 @@ describe("asks how many when a plural item has no count", () => {
     expect(answerSize(next, 0, "large").lines.map((l) => [l.itemId, l.quantity, l.size])).toEqual([["cola", 2, "large"]]);
   });
 });
+
+describe("a 'with' clause after an item is a modifier", () => {
+  it("keeps 'a coffee, large, with milk' as one large coffee", () => {
+    const o = parseOrder("A coffee, large, with milk.");
+    expect(o.lines.map((l) => [l.itemId, l.size])).toEqual([["coffee", "large"]]);
+    expect(o.complete).toBe(true);
+  });
+});
