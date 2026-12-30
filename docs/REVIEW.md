@@ -16,3 +16,6 @@ A fresh pass over Dirisha looking for ways a judge, a driver or a stranger could
 | 10 | `/api/feedback` returns Sign-Speak's feedback object to the page. | Low; contains no key | Kept; the key never appears in any response (test). |
 | 11 | The secret key could leak through an upstream error message. | Low | Messages are cut to 300 characters and Sign-Speak's messages contain no key; test checks the key never appears. |
 | 12 | Live mode: the real-time session limit is 2 per account. A third judge waits in Sign-Speak's waiting room. | Judge sees a wait | Page shows the call state; sample mode needs no session. |
+
+## 13. The feedback route had no guard (found Dec 30, while testing the Fix button)
+`/api/feedback` sends a rating to Sign-Speak with our key, but it skipped the same-site check and the per-address limit that the other spending routes have. Anyone could have flooded Sign-Speak with "bad" ratings in our name. Fixed: same guard, 20 per 10 minutes. The two polling routes only read a job by id and stay open.
