@@ -1,23 +1,34 @@
 {
-  "written_at": "2026-12-30T04:25:01.562Z",
-  "git_commit": "fc453a1c2f652d07d3f4493da916db95457a4deb",
+  "written_at": "2026-12-30T16:01:55.598Z",
+  "git_commit": "8b40891a570487a0bf0577fe0a9306406d72f0c4",
   "inputs": {
     "eval/orders.json": "c1322611d04937b30962c638b3656ea7f5d651c5d73f8320c42e87dfcc43cbd1",
     "eval/dev-orders.json": "fb8a4015b8f5ba0ba39d7d9273dcf3538697e37ce2806260f9b9cfd798290586",
     "eval/fresh-orders.json": "3b76fd55150dda6a5dac07004af9205b0c97faa89b95bd6ca655911ea736b2a2",
-    "public/samples/outputs.json": "4a7f3749fdd0f4dd07686b32aaa6520e3ddc8cab3ed8ab748bd1555184e255c0"
+    "eval/fresh2-orders.json": "fef1b81a3e77cf68f6a8c65db7bccd0e09506521c5b865209842beccf46140d9",
+    "eval/bank-orders.json": "e4e95f89053dc8ec4529c994aacdb662a101e528ab79bcf98f18eaf6f18b44c1",
+    "public/samples/outputs.json": "1d91d1163d1432fe648e822b26d682b51a155c88a606c9ac35c5385329cde1c7"
   },
   "run_files": {
+    "bank1-capture.jsonl": "637e48731c2b969376ceb6e4287b3cc74836aefd4a860b4eb874990bd243226e",
+    "bank1-grid.jsonl": "c62732aee1a03b19c1432c80abf7abe505d44b45572440d98d9214260e696cad",
+    "bank2-grid.jsonl": "12be99370c2fc8f951665c29d13a8720d99f2df775594b76546cfc728746ff5f",
+    "dev-capture.jsonl": "9afcbdbf8ce7821bbf594dca2ded220087498c959b6c7eed30d67469c6759ce7",
     "dev-grid-a.jsonl": "c00947a8aec815eeecb4866ac4ed3cf7877c48d8f1439f0e22e0140e28e92359",
     "dev-grid-b.jsonl": "9a749dea7fae96c34cd0d86fe39d4d14d3106abeb28c67fd677a58588c03f77f",
+    "fresh-capture.jsonl": "8274375b8e52262477857d604f1cfc5aa0c91c90ba4058205672c1ae1c656f04",
     "fresh-grid.jsonl": "a97eac586e119681c0da2a8638cd29bd7a5fdd650a5b8cda48db480f1185561e",
+    "fresh2-final.jsonl": "9e665dc38506650ffceb47965db1a768b3fa4533be5e653bf1b759c0662e8e18",
+    "fresh2s3-final.jsonl": "38ee5113a3f15a19f9ae1e6db83715193bdafbac47da4aeaa118d7a54f6ae2ce",
     "human-base.jsonl": "b505cfd39aa4073664faf003fb33b6ed43aadf6366ad810dc8d484fb6f2bd5b0",
     "human-base2.jsonl": "30fd5516c5f6566c0871da2461451c28eae0e64d9fe8a51c238f9af0d096b1e0",
+    "human-three.jsonl": "e8406e0f3f1fdff712555be26b4afb434ff60be403d5c1a47d849ea018379035",
     "latency-2026-12-30.json": "3a3a6650e6cbfa7e825720650b79636a87a74c888ff5c912474cd00b341f530e",
     "run-a.jsonl": "163df60b9c2c7c1d2acaac48207f37d029a00e4d6577cc6aaec974bb12d370f6",
     "run-b-hint.jsonl": "fdbf928b5a249780a5ff437dccb9148dbbb05aeda8be08feb1522f104d82ae88",
+    "test-capture.jsonl": "f795f970d69162062b9dc1a75afdc4341f0f09011f046c399212d08683506038",
     "test-grid-fix.jsonl": "32e7243e354b8eb953792137254f86cda295248a4de7b57da0d848a208fc9fce",
     "test-grid.jsonl": "063e2cdca9f3db01f35a6a6ff9189ab53ec1e08b4b5547cb574d484ca6624fc5"
   },
-  "clip_set_tree": "b049f8b281a3ac101561b2af2d6c0fcbbe349eca9de7171ba2c1d5f9c62b6875"
+  "clip_set_tree": "82bf53dee1812ec62c4ee3c490b0d4aa2f2e82df28fdd4cfa484670ceea8a6ec"
 }
