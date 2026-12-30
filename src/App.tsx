@@ -360,7 +360,7 @@ export function App() {
               </div>
               <p className="said">“{heard.text}”</p>
               {heard.otherReading && (
-                <p className="other">Another reading differed: “{heard.otherReading}”. The read-back will check this order with the driver.</p>
+                <p className="other">Another reading differed: “{heard.otherReading.replace(/[.!?]+$/, "")}.” The read-back will check this order with the driver.</p>
               )}
               {heard.source === "recorded" && sample && (
                 <button className="link" disabled={busy !== null} onClick={() => void runLive(sample)}>
@@ -382,10 +382,10 @@ export function App() {
           {editing && order && step !== "sent" && (
             <div className="fixpanel" aria-label="Fix one thing">
               <p className="label">Fix one thing, no need to sign again</p>
-              {(heard?.otherReadings?.length ?? 0) > 0 && (
+              {(heard?.otherReadings ?? []).some((t) => ticketSummary(parseOrder(t)) !== ticketSummary(order)) && (
                 <div className="readings">
                   <p className="hint">IRIS 5 read the same signing differently. Tap the one the driver meant:</p>
-                  {heard!.otherReadings!.map((t) => (
+                  {heard!.otherReadings!.filter((t) => ticketSummary(parseOrder(t)) !== ticketSummary(order)).map((t) => (
                     <button key={t} onClick={() => apply(parseOrder(t))}>{ticketSummary(parseOrder(t))}</button>
                   ))}
                 </div>
