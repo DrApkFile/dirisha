@@ -78,7 +78,8 @@ jobs:
       - name: Bring the frozen clips (kept on the eval-clips branch, out of main)
         if: inputs.task == 'clips' || inputs.task == 'eval'
         run: |
-          if git fetch -q --depth 1 origin eval-clips; then git checkout FETCH_HEAD -- eval/clips 2>/dev/null || true; fi
+          # Only the one set this run needs: the whole branch no longer fits on a runner's disk.
+          if git fetch -q --depth 1 --filter=blob:none origin eval-clips; then git checkout FETCH_HEAD -- "eval/clips/${{ inputs.set }}" 2>/dev/null || true; fi
           git reset -q eval/clips 2>/dev/null || true
           ls eval/clips/* 2>/dev/null | head -3 || true
       - run: node scripts/clips.mjs
@@ -141,11 +142,15 @@ jobs:
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"
-          rm -rf /tmp/clips && mkdir -p /tmp/clips && cp -r eval/clips/. /tmp/clips/
+          S="${{ inputs.set }}"
+          rm -rf /tmp/clips && mkdir -p /tmp/clips && cp -r "eval/clips/$S" /tmp/clips/
           for i in 1 2 3 4 5 6 7 8; do
             rm -rf /tmp/w && git worktree prune
-            if git fetch -q --depth 1 origin eval-clips; then git worktree add -q /tmp/w FETCH_HEAD; else git worktree add -q --detach /tmp/w && (cd /tmp/w && git checkout -q --orphan tmp && git rm -rqf . ); fi
-            mkdir -p /tmp/w/eval/clips && cp -r /tmp/clips/. /tmp/w/eval/clips/
+            git fetch -q --depth 1 --filter=blob:none origin eval-clips
+            # Sparse checkout of only this set, so the other sets stay in the commit without filling the disk.
+            git worktree add -q --no-checkout /tmp/w FETCH_HEAD
+            (cd /tmp/w && git sparse-checkout set --no-cone "eval/clips/$S" && git checkout -q)
+            mkdir -p "/tmp/w/eval/clips/$S" && cp -r "/tmp/clips/$S/." "/tmp/w/eval/clips/$S/"
             (cd /tmp/w && git add eval/clips && (git diff --cached --quiet || git commit -qm "Frozen clips: ${{ inputs.set }}") && git push -q origin HEAD:refs/heads/eval-clips) && break
             sleep $((RANDOM % 10 + 5))
           done
