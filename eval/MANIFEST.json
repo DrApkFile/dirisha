@@ -1,6 +1,6 @@
 {
-  "written_at": "2026-12-30T04:10:37.377Z",
-  "git_commit": "1db8dbec58d2c2e6639c05e356f80b8394d25e8e",
+  "written_at": "2026-12-30T04:25:01.562Z",
+  "git_commit": "fc453a1c2f652d07d3f4493da916db95457a4deb",
   "inputs": {
     "eval/orders.json": "c1322611d04937b30962c638b3656ea7f5d651c5d73f8320c42e87dfcc43cbd1",
     "eval/dev-orders.json": "fb8a4015b8f5ba0ba39d7d9273dcf3538697e37ce2806260f9b9cfd798290586",
@@ -12,6 +12,7 @@
     "dev-grid-b.jsonl": "9a749dea7fae96c34cd0d86fe39d4d14d3106abeb28c67fd677a58588c03f77f",
     "fresh-grid.jsonl": "a97eac586e119681c0da2a8638cd29bd7a5fdd650a5b8cda48db480f1185561e",
     "human-base.jsonl": "b505cfd39aa4073664faf003fb33b6ed43aadf6366ad810dc8d484fb6f2bd5b0",
+    "human-base2.jsonl": "30fd5516c5f6566c0871da2461451c28eae0e64d9fe8a51c238f9af0d096b1e0",
     "latency-2026-12-30.json": "3a3a6650e6cbfa7e825720650b79636a87a74c888ff5c912474cd00b341f530e",
     "run-a.jsonl": "163df60b9c2c7c1d2acaac48207f37d029a00e4d6577cc6aaec974bb12d370f6",
     "run-b-hint.jsonl": "fdbf928b5a249780a5ff437dccb9148dbbb05aeda8be08feb1522f104d82ae88",

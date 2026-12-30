@@ -72,7 +72,7 @@ What we learned:
 - **Confidence can't be trusted.** IRIS 5 gives one confidence per clip, around 0.99 even for "I want Tuesday" when the driver signed a milkshake, so Dirisha never uses it to skip a question.
 - **The order code is not the bottleneck.** Given the exact sentence, it makes all 24 fresh, 24 test and 40 tuning tickets right.
 
-Human signing: [HUMAN]
+**Real human signers.** 40 short clips of real people signing from the How2Sign research set (Duarte et al., CVPR 2021, CC BY-NC 4.0), picked because their English names a food or drink, with the word list fixed before any result was seen. They are everyday sentences, not drive-thru orders, so they test IRIS 5 on real signers, not Dirisha's tickets. IRIS 5 glance got back **30 of 45 food and drink words (67%)** and about 46% of all words (view 69%, gaze 73% on food words). How2Sign is public, so IRIS 5 may have seen these clips while it was trained; treat this as an upper estimate. The clips were only measured: none is committed, shown or used in the demo. Raw answers: `eval/runs/human-base2.jsonl`, scored by `scripts/human-score.py`.
 
 Speed (measured Dec 30, `eval/runs/latency-2026-12-30.json` and the fresh run):
 
