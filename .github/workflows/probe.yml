@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "auth | contract | loopback | samples | schema | eval"
+        description: "auth | contract | loopback | samples | schema | eval | clips | human | record | latency | video"
         required: true
         default: auth
       set:
@@ -92,6 +92,26 @@ jobs:
           MODELS: ${{ inputs.models }}
           LABEL: ${{ inputs.label }}
           LIMIT: ${{ inputs.limit }}
+      - name: Build the demo video from the live site
+        if: inputs.task == 'video'
+        run: |
+          npm i --no-save playwright@1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu >/dev/null
+          node video/cards.mjs
+          node video/record.mjs
+          python3 video/build.py
+          ls -la video/dirisha-demo.mp4
+      - name: Keep the video on the video branch
+        if: inputs.task == 'video'
+        run: |
+          git config user.name "DrApkFile"
+          git config user.email "DrApkFile@users.noreply.github.com"
+          cp video/dirisha-demo.mp4 /tmp/dirisha-demo.mp4
+          git fetch -q --depth 1 origin video || true
+          if git rev-parse -q --verify FETCH_HEAD >/dev/null; then git checkout -q -B video FETCH_HEAD; else git checkout -q --orphan video && git rm -rqf .; fi
+          cp /tmp/dirisha-demo.mp4 dirisha-demo.mp4
+          git add dirisha-demo.mp4 && git commit -qm "Demo video draft" && git push -q origin video
       - name: Keep the clips on the eval-clips branch
         if: inputs.task == 'clips'
         run: |
