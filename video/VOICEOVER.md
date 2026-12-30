@@ -16,4 +16,4 @@ This one asks for something we don't sell. Again, no guessing. Dirisha asks, and
 
 The crew never has to sign. They tap a reply, and it comes back to the driver in sign, on the same screen.
 
-NUMBERS_PARAGRAPH
+We test every change on the same twenty-four signed orders, and keep every run. The read-back is there because IRIS 5 still misses numbers, so the driver always gets the last word.
