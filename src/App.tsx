@@ -1,18 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { askFor, formatCents, parseOrder, readBack, type ParsedOrder } from "./order/parse";
-import { MENU, isSized, priceOf } from "./order/menu";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { answerItem, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
+import { MENU, isSized, priceOf, type Size } from "./order/menu";
 import { openLaneCall, type LaneCall } from "./realtime/laneCall";
 import type { Segment } from "./realtime/events";
 import { SAMPLES, type Sample } from "./samples";
 import { sendCorrection, signReply, translateClip } from "./api";
 
 type Mode = "sample" | "live";
-type Phase = "idle" | "reading" | "heard" | "replying" | "error";
+type Busy = null | "reading" | "signing";
+/** Where one car is in the flow. Send to kitchen is only reachable from "confirmed". */
+type Step = "waiting" | "heard" | "asking" | "signed_back" | "confirmed" | "sent";
 
 interface Heard {
   text: string;
   segments: readonly Segment[];
-  order: ParsedOrder;
+  confidence: number | null;
+  ms: number | null;
+  source: "recorded" | "live" | "camera" | "typed";
+  recordedAt?: string;
+}
+
+interface Recorded {
+  model: string;
+  recorded_at: string;
+  samples: Record<string, { status: string; text: string | null; confidence: number | null; segments: Segment[]; wall_ms: number }>;
 }
 
 const QUICK_REPLIES = [
@@ -22,125 +33,157 @@ const QUICK_REPLIES = [
   "Thank you! Have a good day.",
 ];
 
+const STEPS: { id: Step; label: string }[] = [
+  { id: "waiting", label: "Driver signs" },
+  { id: "heard", label: "IRIS 5 reads" },
+  { id: "asking", label: "Ticket checked" },
+  { id: "signed_back", label: "Signed back" },
+  { id: "confirmed", label: "Driver confirms" },
+  { id: "sent", label: "Kitchen" },
+];
+
+function stepIndex(s: Step): number {
+  return STEPS.findIndex((x) => x.id === s);
+}
+
 export function App() {
   const [mode, setMode] = useState<Mode>("sample");
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [heard, setHeard] = useState<Heard | null>(null);
-  const [live, setLive] = useState<string>("");
-  const [signing, setSigning] = useState(false);
-  const [callState, setCallState] = useState<string>("off");
-  const [sentToKitchen, setSentToKitchen] = useState<ParsedOrder | null>(null);
+  const [order, setOrder] = useState<ParsedOrder | null>(null);
+  const [step, setStep] = useState<Step>("waiting");
+  const [sample, setSample] = useState<Sample | null>(null);
+  const [recorded, setRecorded] = useState<Recorded | null>(null);
+  const [interim, setInterim] = useState("");
+  const [signingNow, setSigningNow] = useState(false);
+  const [callState, setCallState] = useState("off");
   const [replyText, setReplyText] = useState("");
-  const [lastReply, setLastReply] = useState<string | null>(null);
+  const [lastSigned, setLastSigned] = useState<string | null>(null);
   const [fixing, setFixing] = useState<string | null>(null);
   const [fixText, setFixText] = useState("");
-  const [fixSent, setFixSent] = useState<string | null>(null);
-  /** The order is only sent to the kitchen after the window has signed it back to the driver. */
-  const [readBackDone, setReadBackDone] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [ticketNo, setTicketNo] = useState(101);
 
   const driverVideo = useRef<HTMLVideoElement>(null);
   const avatarVideo = useRef<HTMLVideoElement>(null);
   const call = useRef<LaneCall | null>(null);
 
-  const takeOrder = useCallback((text: string, segments: readonly Segment[]) => {
-    setHeard({ text, segments, order: parseOrder(text) });
-    setLive("");
-    setPhase("heard");
-    setSentToKitchen(null);
-    setFixSent(null);
-    setReadBackDone(false);
+  useEffect(() => {
+    fetch("/samples/outputs.json").then((r) => (r.ok ? r.json() : null)).then((j) => setRecorded(j as Recorded | null)).catch(() => setRecorded(null));
+  }, []);
+  useEffect(() => () => void call.current?.hangUp(), []);
+
+  const take = useCallback((h: Heard) => {
+    const parsed = parseOrder(h.text);
+    setHeard(h);
+    setOrder(parsed);
+    setInterim("");
+    setNote(null);
+    setStep(parsed.complete ? "heard" : "asking");
   }, []);
 
-  /** The avatar signs to the driver: over the live call when there is one, otherwise as a video. */
+  /** The avatar signs to the driver: over the live call when there is one, otherwise as a generated video. */
   const sign = useCallback(async (text: string) => {
-    setLastReply(text);
-    if (call.current) {
-      call.current.sign(text);
-      return;
-    }
-    setPhase("replying");
+    setLastSigned(text);
+    if (call.current) { call.current.sign(text); return; }
+    setBusy("signing");
     try {
       const url = await signReply(text);
-      if (avatarVideo.current) {
-        avatarVideo.current.srcObject = null;
-        avatarVideo.current.src = url;
-        await avatarVideo.current.play().catch(() => undefined);
-      }
-      setPhase("heard");
+      const v = avatarVideo.current;
+      if (v) { v.srcObject = null; v.src = url; await v.play().catch(() => undefined); }
     } catch (e) {
       setError(String((e as Error).message));
-      setPhase("error");
+    } finally {
+      setBusy(null);
     }
   }, []);
 
-  async function playSample(s: Sample) {
-    setError(null);
-    setHeard(null);
-    setLastReply(null);
-    setPhase("reading");
+  async function showClip(s: Sample) {
     const v = driverVideo.current;
-    if (v) {
-      v.srcObject = null;
-      v.src = s.file;
-      v.muted = true;
-      await v.play().catch(() => undefined);
+    if (v) { v.srcObject = null; v.src = s.file; v.muted = true; await v.play().catch(() => undefined); }
+  }
+
+  async function playSample(s: Sample) {
+    setError(null); setSample(s); setLastSigned(null); setStep("waiting"); setOrder(null); setHeard(null);
+    await showClip(s);
+    const rec = recorded?.samples[s.id];
+    if (rec?.status === "completed" && rec.text) {
+      take({ text: rec.text, segments: rec.segments, confidence: rec.confidence, ms: rec.wall_ms, source: "recorded", recordedAt: recorded!.recorded_at });
+      return;
     }
+    await runLive(s);
+  }
+
+  async function runLive(s: Sample) {
+    setError(null); setBusy("reading"); setSample(s);
+    await showClip(s);
+    const t0 = performance.now();
     try {
       const blob = await (await fetch(s.file)).blob();
       const t = await translateClip(blob);
       if (t.status !== "completed" || t.text === null) throw new Error(t.error?.message ?? `Sign-Speak: ${t.status}`);
-      takeOrder(t.text, t.segments);
+      take({ text: t.text, segments: t.segments, confidence: null, ms: Math.round(performance.now() - t0), source: "live" });
     } catch (e) {
       setError(String((e as Error).message));
-      setPhase("error");
+    } finally {
+      setBusy(null);
     }
   }
 
-  async function goLive() {
+  async function openWindow() {
     setError(null);
     try {
       call.current = await openLaneCall("v2-subject-2", {
         onState: setCallState,
-        onAvatar: (stream) => {
-          if (avatarVideo.current) {
-            avatarVideo.current.src = "";
-            avatarVideo.current.srcObject = stream;
-            void avatarVideo.current.play().catch(() => undefined);
-          }
-        },
+        onAvatar: (stream) => { const v = avatarVideo.current; if (v) { v.src = ""; v.srcObject = stream; void v.play().catch(() => undefined); } },
         onEvent: (e) => {
-          if (e.type === "sign_activity_detection.activity") setSigning(e.state === "signing");
-          if (e.type === "slr.transcript.delta") setLive(e.text);
-          if (e.type === "slr.transcript.done") takeOrder(e.text, e.segments);
+          if (e.type === "sign_activity_detection.activity") setSigningNow(e.state === "signing");
+          if (e.type === "slr.transcript.delta") setInterim(e.text);
+          if (e.type === "slr.transcript.done") take({ text: e.text, segments: e.segments, confidence: e.confidence ?? null, ms: null, source: "camera" });
           if (e.type === "error") setError(`${e.error.code}: ${e.error.message}`);
         },
       });
-      if (driverVideo.current) {
-        driverVideo.current.src = "";
-        driverVideo.current.srcObject = call.current.camera;
-        driverVideo.current.muted = true;
-        void driverVideo.current.play().catch(() => undefined);
-      }
+      const v = driverVideo.current;
+      if (v) { v.src = ""; v.srcObject = call.current.camera; v.muted = true; void v.play().catch(() => undefined); }
     } catch (e) {
       setError(String((e as Error).message));
       setCallState("off");
     }
   }
 
-  async function endLive() {
+  async function closeWindow() {
     await call.current?.hangUp();
     call.current = null;
   }
 
-  useEffect(() => () => void call.current?.hangUp(), []);
+  function signBack() {
+    if (!order) return;
+    void sign(readBack(order));
+    if (order.complete) setStep("signed_back");
+  }
+
+  function tapSize(i: number, size: Size) {
+    if (!order) return;
+    const next = answerSize(order, i, size);
+    setOrder(next);
+    setStep(next.complete ? "heard" : "asking");
+  }
+
+  function tapItem(i: number, name: string) {
+    if (!order) return;
+    const next = answerItem(order, i, name);
+    setOrder(next);
+    setStep(next.complete ? "heard" : "asking");
+  }
 
   async function correct(segmentId: string) {
-    if (!fixText.trim()) return;
+    const text = fixText.trim();
+    if (!text) return;
     try {
-      await sendCorrection(segmentId, fixText.trim());
-      setFixSent(`Correction sent to Sign-Speak: "${fixText.trim()}"`);
-      takeOrder(fixText.trim(), heard?.segments ?? []);
+      await sendCorrection(segmentId, text);
+      setNote(`Correction sent to Sign-Speak to improve IRIS 5: "${text}"`);
+      if (heard) take({ ...heard, text, source: "typed" });
     } catch (e) {
       setError(String((e as Error).message));
     }
@@ -148,163 +191,273 @@ export function App() {
     setFixText("");
   }
 
-  const order = heard?.order ?? null;
+  function sendToKitchen() {
+    setStep("sent");
+    setTicketNo((n) => n + 1);
+  }
+
+  const status = useMemo(() => {
+    switch (step) {
+      case "waiting": return { text: "Waiting for a car", tone: "idle" };
+      case "heard": return { text: "Ready to sign back", tone: "info" };
+      case "asking": return { text: "Needs an answer", tone: "warn" };
+      case "signed_back": return { text: "Waiting for the driver's yes", tone: "info" };
+      case "confirmed": return { text: "Confirmed by the driver", tone: "ok" };
+      case "sent": return { text: "Sent to the kitchen", tone: "ok" };
+    }
+  }, [step]);
+
+  const current = stepIndex(step);
 
   return (
-    <div className="page">
-      <header className="top">
-        <div>
-          <h1>Dirisha</h1>
-          <p className="tag">A drive-thru window you can sign to. Swahili for "window".</p>
+    <div className="app">
+      <header className="bar">
+        <div className="brand">
+          <WindowMark />
+          <div>
+            <strong>Dirisha</strong>
+            <span>A drive-thru window you can sign to</span>
+          </div>
         </div>
-        <div className="modes" role="tablist">
-          <button className={mode === "sample" ? "on" : ""} onClick={() => { void endLive(); setMode("sample"); }}>No camera: sample orders</button>
-          <button className={mode === "live" ? "on" : ""} onClick={() => setMode("live")}>Live camera</button>
+        <div className="seg" role="tablist" aria-label="Mode">
+          <button role="tab" aria-selected={mode === "sample"} className={mode === "sample" ? "on" : ""} onClick={() => { void closeWindow(); setMode("sample"); }}>Sample orders</button>
+          <button role="tab" aria-selected={mode === "live"} className={mode === "live" ? "on" : ""} onClick={() => setMode("live")}>Live camera</button>
         </div>
+        <span className="powered">Recognition and avatar by Sign-Speak IRIS 5</span>
       </header>
 
-      <main className="lane">
-        <section className="panel driver" aria-label="Driver's side">
-          <h2>Driver's side</h2>
+      <ol className="flow" aria-label="Order steps">
+        {STEPS.map((s, i) => (
+          <li key={s.id} className={i < current ? "done" : i === current ? "now" : ""}>
+            <span className="dot">{i < current ? "✓" : i + 1}</span>
+            {s.label}
+          </li>
+        ))}
+      </ol>
+
+      <main className="grid">
+        <section className="card lane" aria-label="Order point (what the driver sees)">
+          <div className="card-head">
+            <h2>Order point</h2>
+            <span className="hint">What the driver sees</span>
+          </div>
           <div className="screens">
-            <figure>
-              <video ref={driverVideo} playsInline muted loop={mode === "sample"} />
-              <figcaption>{mode === "sample" ? "The order, signed by Sign-Speak's avatar" : signing ? "Signing…" : "Camera"}</figcaption>
+            <figure className="screen">
+              <video ref={driverVideo} playsInline muted loop={mode === "sample"} aria-label="Signer" />
+              <span className="chip">{mode === "sample" ? "Signed by Sign-Speak's avatar" : signingNow ? "● Signing" : callState === "off" || callState === "ended" ? "Camera off" : "Camera on"}</span>
+              {(interim || heard) && <p className="caption">{interim || heard?.text}</p>}
             </figure>
-            <figure>
-              <video ref={avatarVideo} playsInline />
-              <figcaption>The window signs back</figcaption>
+            <figure className="screen">
+              <video ref={avatarVideo} playsInline aria-label="The window signing back" />
+              <span className="chip">{busy === "signing" ? "Signing back…" : "The window signs back"}</span>
+              {lastSigned && <p className="caption soft">{lastSigned}</p>}
             </figure>
           </div>
 
           {mode === "sample" ? (
             <div className="samples">
-              <p>Press an order. Iris 5 reads the signing live, the kitchen gets a ticket, and the window signs the order back.</p>
-              {SAMPLES.map((s) => (
-                <button key={s.id} disabled={phase === "reading" || phase === "replying"} onClick={() => void playSample(s)}>
-                  {s.label}
-                </button>
-              ))}
+              <p className="lead">Press an order. No camera or signing needed.</p>
+              <div className="sample-grid">
+                {SAMPLES.map((s, i) => (
+                  <button key={s.id} className={`sample ${sample?.id === s.id ? "picked" : ""}`} disabled={busy !== null} onClick={() => void playSample(s)}>
+                    <span className="n">{i + 1}</span>
+                    <span className="t">{s.label}</span>
+                    <span className="d">{s.expect}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="samples">
-              <p>Sign your order to the camera. Dirisha starts listening when you start signing and stops when you stop. No button.</p>
+              <p className="lead">Sign your order to the camera. Dirisha starts reading when you start signing toward it and stops when you stop. No button to hold.</p>
               {callState === "off" || callState === "ended" ? (
-                <button onClick={() => void goLive()}>Open the window</button>
+                <button className="primary big" onClick={() => void openWindow()}>Open the window</button>
               ) : (
-                <button onClick={() => void endLive()}>Close the window ({callState})</button>
+                <button className="big" onClick={() => void closeWindow()}>Close the window · {callState}</button>
               )}
             </div>
           )}
 
-          <div className="board" aria-live="polite">
-            {phase === "reading" && <p className="muted">Reading the signing…</p>}
-            {live && <p className="live">{live}</p>}
-            {heard && (
-              <>
-                <p className="label">Iris 5 heard</p>
-                <p className="heard">“{heard.text}”</p>
-              </>
-            )}
-            {lastReply && (
-              <>
-                <p className="label">The window signed</p>
-                <p className="reply">{lastReply}</p>
-              </>
-            )}
-          </div>
-        </section>
-
-        <section className="panel crew" aria-label="Crew screen">
-          <h2>Crew screen</h2>
-          {!order && <p className="muted">Waiting for a car.</p>}
-          {order && (
-            <>
-              <table className="ticket">
-                <tbody>
-                  {order.lines.map((l, i) => (
-                    <tr key={i}>
-                      <td>{l.quantity}×</td>
-                      <td>
-                        {l.size ? `${l.size} ` : ""}
-                        {l.name}
-                        {[...l.without.map((w) => `no ${w}`), ...l.extra.map((x) => `extra ${x}`)].map((m) => (
-                          <span key={m} className="mod">{m}</span>
-                        ))}
-                      </td>
-                      <td className="num">{formatCents(l.lineTotal)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <td colSpan={2}>Total</td>
-                    <td className="num">{formatCents(order.total)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-              {order.questions.length > 0 && (
-                <div className="questions">
-                  <p className="label">Dirisha won't guess. It asks:</p>
-                  {order.questions.map((q, i) => (
-                    <p key={i} className="q">{askFor(q)} <span className="muted">(heard “{q.heard}”)</span></p>
-                  ))}
-                </div>
-              )}
-              <div className="actions">
-                <button className="primary" onClick={() => { void sign(readBack(order)); if (order.complete) setReadBackDone(true); }} disabled={phase === "replying"}>
-                  {order.complete ? "Sign the order back" : "Sign the question"}
+          {heard && (
+            <div className="heard">
+              <div className="row">
+                <span className="label">IRIS 5 heard</span>
+                <span className="meta">
+                  {heard.source === "recorded" && <>Recorded answer · {new Date(heard.recordedAt!).toUTCString().slice(5, 22)} UTC</>}
+                  {heard.source === "live" && <>Live call · {(heard.ms! / 1000).toFixed(1)} s</>}
+                  {heard.source === "camera" && <>Live camera</>}
+                  {heard.source === "typed" && <>Corrected by crew</>}
+                  {heard.confidence !== null && <> · confidence {heard.confidence.toFixed(2)}</>}
+                </span>
+              </div>
+              <p className="said">“{heard.text}”</p>
+              {heard.source === "recorded" && sample && (
+                <button className="link" disabled={busy !== null} onClick={() => void runLive(sample)}>
+                  {busy === "reading" ? "Reading the clip with IRIS 5…" : "Run it live now"}
                 </button>
-                <button onClick={() => setSentToKitchen(order)} disabled={!order.complete || !readBackDone} title={readBackDone ? "" : "Sign the order back to the driver first"}>Send to kitchen</button>
-              </div>
-              {order.complete && !readBackDone && <p className="muted">Sign the order back first, so the driver can catch a wrong number or item.</p>}
-              {sentToKitchen && <p className="ok">Ticket sent to the kitchen: {sentToKitchen.lines.length} items, {formatCents(sentToKitchen.total)}.</p>}
+              )}
+            </div>
+          )}
+          {busy === "reading" && !heard && <p className="reading">Reading the signing with IRIS 5…</p>}
 
-              <div className="fix">
-                <p className="label">Wrong? Fix what Iris 5 heard</p>
-                {(heard?.segments ?? []).map((s) => (
-                  <div key={s.id} className="seg">
-                    <span>“{s.text}”</span>
-                    {fixing === s.id ? (
-                      <span>
-                        <input value={fixText} onChange={(e) => setFixText(e.target.value)} placeholder="What the driver meant" aria-label="Correction" />
-                        <button onClick={() => void correct(s.id)}>Send</button>
-                      </span>
-                    ) : (
-                      <button onClick={() => { setFixing(s.id); setFixText(s.text); }}>Fix</button>
-                    )}
-                  </div>
-                ))}
-                {fixSent && <p className="ok">{fixSent}</p>}
-              </div>
-            </>
+          {order && order.questions.length > 0 && (
+            <div className="asks" aria-live="polite">
+              {order.questions.map((q, i) => (
+                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onSign={() => void sign(askFor(q))} />
+              ))}
+            </div>
           )}
 
-          <div className="replies">
-            <p className="label">Answer the driver</p>
-            {QUICK_REPLIES.map((r) => (
-              <button key={r} onClick={() => void sign(r)} disabled={phase === "replying"}>{r}</button>
-            ))}
-            <form onSubmit={(e) => { e.preventDefault(); if (replyText.trim()) void sign(replyText.trim()); setReplyText(""); }}>
-              <input value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="Type anything to sign it" aria-label="Reply" maxLength={600} />
+          {step === "signed_back" && (
+            <div className="confirm">
+              <p>The order was signed back. Did the driver sign yes?</p>
+              <div className="row-btns">
+                <button className="primary" onClick={() => setStep("confirmed")}>Driver signed yes</button>
+                <button onClick={() => setStep(order?.complete ? "heard" : "asking")}>Driver wants a change</button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="card crew" aria-label="Crew screen">
+          <div className="card-head">
+            <h2>Crew screen</h2>
+            <span className={`pill ${status.tone}`}>{status.text}</span>
+          </div>
+
+          <div className="ticket">
+            <div className="ticket-head">
+              <span>Lane 1 · Ticket #{ticketNo}</span>
+              <span>{order ? `${order.lines.reduce((n, l) => n + l.quantity, 0)} items` : "—"}</span>
+            </div>
+            {!order && <p className="empty">The ticket fills in as the driver signs.</p>}
+            {order && (
+              <ul className="lines">
+                {order.lines.map((l, i) => (
+                  <li key={i}>
+                    <span className="qty">{l.quantity}</span>
+                    <span className="item">
+                      {l.name}
+                      {l.size && <span className="tag size">{l.size}</span>}
+                      {l.without.map((w) => <span key={`n${w}`} className="tag no">no {w}</span>)}
+                      {l.extra.map((x) => <span key={`x${x}`} className="tag extra">extra {x}</span>)}
+                    </span>
+                    <span className="price">{formatCents(l.lineTotal)}</span>
+                  </li>
+                ))}
+                {order.questions.map((q, i) => (
+                  <li key={`q${i}`} className="pending">
+                    <span className="qty">?</span>
+                    <span className="item">{q.kind === "needs_size" ? `${q.name}: size not given` : `Unclear: “${q.heard}”`}</span>
+                    <span className="price">—</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {order && (
+              <div className="total">
+                <span>Total</span>
+                <strong>{formatCents(order.total)}</strong>
+              </div>
+            )}
+          </div>
+
+          {order && (
+            <div className="actions">
+              <button className="primary" onClick={signBack} disabled={busy === "signing" || step === "sent"}>
+                {order.complete ? "Sign the order back" : "Sign the question"}
+              </button>
+              <button className="go" onClick={sendToKitchen} disabled={step !== "confirmed"} title={step === "confirmed" ? "" : "The driver confirms the signed-back order first"}>
+                Send to kitchen
+              </button>
+            </div>
+          )}
+          {order && step !== "confirmed" && step !== "sent" && <p className="rule">The kitchen only gets an order the driver has seen signed back and confirmed.</p>}
+          {step === "sent" && order && <p className="ok">Ticket sent: {order.lines.reduce((n, l) => n + l.quantity, 0)} items, {formatCents(order.total)}.</p>}
+
+          {heard && heard.segments.length > 0 && (
+            <div className="block">
+              <p className="label">Wrong? Fix what IRIS 5 heard</p>
+              {heard.segments.map((s) => (
+                <div key={s.id} className="fixrow">
+                  {fixing === s.id ? (
+                    <form onSubmit={(e) => { e.preventDefault(); void correct(s.id); }}>
+                      <input value={fixText} onChange={(e) => setFixText(e.target.value)} aria-label="What the driver meant" autoFocus />
+                      <button type="submit" className="primary">Send fix</button>
+                    </form>
+                  ) : (
+                    <>
+                      <span>“{s.text}”</span>
+                      <button onClick={() => { setFixing(s.id); setFixText(s.text); }}>Fix</button>
+                    </>
+                  )}
+                </div>
+              ))}
+              {note && <p className="ok">{note}</p>}
+            </div>
+          )}
+
+          <div className="block">
+            <p className="label">Answer the driver in sign</p>
+            <div className="quick">
+              {QUICK_REPLIES.map((r) => (
+                <button key={r} onClick={() => void sign(r)} disabled={busy === "signing"}>{r}</button>
+              ))}
+            </div>
+            <form className="reply" onSubmit={(e) => { e.preventDefault(); const t = replyText.trim(); if (t) void sign(t); setReplyText(""); }}>
+              <input value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="Type anything to sign it" aria-label="Reply" maxLength={500} />
               <button type="submit">Sign it</button>
             </form>
           </div>
 
           <details className="menu">
-            <summary>Menu Dirisha knows</summary>
+            <summary>Menu Dirisha knows ({MENU.length} items)</summary>
             <ul>
               {MENU.map((m) => (
                 <li key={m.id}>
-                  {m.name}: {isSized(m) ? `${formatCents(priceOf(m, "small")!)} to ${formatCents(priceOf(m, "large")!)}` : formatCents(priceOf(m, null)!)}
+                  <span>{m.name}</span>
+                  <span>{isSized(m) ? `${formatCents(priceOf(m, "small")!)}–${formatCents(priceOf(m, "large")!)}` : formatCents(priceOf(m, null)!)}</span>
                 </li>
               ))}
             </ul>
           </details>
         </section>
       </main>
+
       {error && <p className="error" role="alert">{error}</p>}
-      <footer>Recognition and the signing avatar are Sign-Speak's IRIS 5 API. The ticket is decided by plain code: the model translates, the code never guesses an item.</footer>
+      <footer>
+        Built for counters with no signing staff, not to replace interpreters. IRIS 5 turns signing into English; Dirisha's own code turns English into a ticket and never guesses an item, size or amount.
+      </footer>
     </div>
+  );
+}
+
+function QuestionCard({ q, onSize, onItem, onSign }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onSign: () => void }) {
+  return (
+    <div className="ask">
+      <div className="ask-text">
+        <span className="ask-icon" aria-hidden>?</span>
+        <div>
+          <strong>{askFor(q)}</strong>
+          <span className="from">Heard “{q.heard}”</span>
+        </div>
+      </div>
+      <div className="row-btns">
+        {q.kind === "needs_size" && (["small", "medium", "large"] as const).map((s) => <button key={s} onClick={() => onSize(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}
+        {q.kind === "ambiguous_item" && q.options.map((o) => <button key={o} onClick={() => onItem(o)}>{o}</button>)}
+        <button className="ghost" onClick={onSign}>Sign this question</button>
+      </div>
+    </div>
+  );
+}
+
+function WindowMark() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden>
+      <rect x="1" y="1" width="32" height="32" rx="9" fill="#1E4FD8" />
+      <rect x="8" y="9" width="18" height="16" rx="3" fill="none" stroke="#fff" strokeWidth="2.2" />
+      <path d="M8 15h18" stroke="#fff" strokeWidth="2.2" />
+      <path d="M13 21c1.2 1.4 2.5 2 4 2s2.8-.6 4-2" stroke="#9EC1FF" strokeWidth="2" fill="none" strokeLinecap="round" />
+    </svg>
   );
 }
