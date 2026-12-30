@@ -1,6 +1,6 @@
 {
   "model": "iris.5.glance",
-  "recorded_at": "2026-12-30T03:05:26.855Z",
+  "recorded_at": "2026-12-30T14:45:16.650Z",
   "samples": {
     "s1": {
       "status": "completed",
@@ -8,29 +8,89 @@
       "confidence": 0.9993835391327934,
       "segments": [
         {
-          "id": "seg_1da306cf1f7b4f4283f7cef719572ef8",
+          "id": "seg_ba1df0f8b53d42b49f1118b509c4182e",
           "start": 0.3,
           "end": 2.933,
           "text": "I want two cheeseburgers and a large fries."
         }
       ],
       "model_snapshot": "iris.5.glance",
-      "wall_ms": 13253
+      "wall_ms": 13184
     },
-    "s2": {
+    "s1-pad": {
       "status": "completed",
-      "text": "For burgers with no onions, and always Coke.",
-      "confidence": 0.9985042656408748,
+      "text": "I want two burgers and a large fries.",
+      "confidence": 0.9995022547067788,
       "segments": [
         {
-          "id": "seg_c2b953de60f24e7990edea16376128d4",
+          "id": "seg_494019889350482c9cd30be9c02deafe",
           "start": 0.3,
-          "end": 2.8,
-          "text": "For burgers with no onions, and always Coke."
+          "end": 3.733,
+          "text": "I want two burgers and a large fries."
         }
       ],
       "model_snapshot": "iris.5.glance",
-      "wall_ms": 12779
+      "wall_ms": 16247
+    },
+    "s1-padslow": {
+      "status": "completed",
+      "text": "I want two cheeseburgers and a large french fries.",
+      "confidence": 0.9975644912360182,
+      "segments": [
+        {
+          "id": "seg_05f157c84655460ca13338c08e499999",
+          "start": 0.3,
+          "end": 4.8,
+          "text": "I want two cheeseburgers and a large french fries."
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 19374
+    },
+    "s2": {
+      "status": "completed",
+      "text": "For burgers, no onions, and always Coke.",
+      "confidence": 0.9971995790884534,
+      "segments": [
+        {
+          "id": "seg_528e9fcf07b142be9c0aec90e0ce87d2",
+          "start": 0.3,
+          "end": 2.8,
+          "text": "For burgers, no onions, and always Coke."
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 11284
+    },
+    "s2-pad": {
+      "status": "completed",
+      "text": "For a burger with no onions and a Coke, please.",
+      "confidence": 0.9991274585139444,
+      "segments": [
+        {
+          "id": "seg_9a74a3c6ab344482a07e5b0ecf846da6",
+          "start": 0.3,
+          "end": 3.733,
+          "text": "For a burger with no onions and a Coke, please."
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 17556
+    },
+    "s2-padslow": {
+      "status": "completed",
+      "text": "A burger with no onions and a Coke, please.",
+      "confidence": 0.998770451832366,
+      "segments": [
+        {
+          "id": "seg_40fba0bd4c174a84bff83db0b115ebcf",
+          "start": 0.3,
+          "end": 4.8,
+          "text": "A burger with no onions and a Coke, please."
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 17670
     },
     "s3": {
       "status": "completed",
@@ -38,14 +98,44 @@
       "confidence": 0.9938745035836244,
       "segments": [
         {
-          "id": "seg_f7a30e8bb2a5484cabeb6234ba8c0e1b",
+          "id": "seg_33d80981b84c42be94809f5f165fe4a9",
           "start": 0.3,
           "end": 2.267,
           "text": "Can I get chicken sandwiches and vegetables?"
         }
       ],
       "model_snapshot": "iris.5.glance",
-      "wall_ms": 11247
+      "wall_ms": 12863
+    },
+    "s3-pad": {
+      "status": "completed",
+      "text": "Can I get chicken sandwiches and vegetables?",
+      "confidence": 0.9983317561735112,
+      "segments": [
+        {
+          "id": "seg_f77e0f3501394146aad105a2483a79e0",
+          "start": 0.3,
+          "end": 3.067,
+          "text": "Can I get chicken sandwiches and vegetables?"
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 13010
+    },
+    "s3-padslow": {
+      "status": "completed",
+      "text": "Can I get chicken sandwiches and vegetables?",
+      "confidence": 0.9977498407988092,
+      "segments": [
+        {
+          "id": "seg_8fd70fd073cb4b768324e556fcdce697",
+          "start": 0.3,
+          "end": 3.733,
+          "text": "Can I get chicken sandwiches and vegetables?"
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 17687
     }
   }
 }
