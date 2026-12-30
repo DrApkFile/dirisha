@@ -18,7 +18,9 @@ export interface TicketLine {
 export type Question =
   | { readonly kind: "unknown_item"; readonly heard: string }
   | { readonly kind: "needs_size"; readonly heard: string; readonly itemId: string; readonly name: string }
-  | { readonly kind: "ambiguous_item"; readonly heard: string; readonly options: readonly string[] };
+  | { readonly kind: "ambiguous_item"; readonly heard: string; readonly options: readonly string[] }
+  /** A plural item with no count ("chicken nuggets", "cones"): IRIS 5 often drops the number, so ask. */
+  | { readonly kind: "needs_quantity"; readonly heard: string; readonly itemId: string; readonly name: string; readonly size: Size | null };
 
 export interface ParsedOrder {
   readonly lines: readonly TicketLine[];
@@ -188,6 +190,18 @@ export function nearMisses(words: readonly string[]): string[] {
   });
 }
 
+/**
+ * True when the item word is plural but nothing says how many: "chicken nuggets", "for burgers".
+ * Names that are plural on the menu itself ("fries", "chips") don't count as plural.
+ */
+function missingCount(words: readonly string[], hit: AliasHit): boolean {
+  const hasCount = words.some((w) => /^\d+$/.test(w) || w in NUMBER_WORDS || w === "some");
+  if (hasCount) return false;
+  const last = words[hit.start + hit.length - 1] ?? "";
+  if (hit.item.aliases.some((a) => a.split(" ").at(-1) === last)) return false;
+  return singular(last) !== last;
+}
+
 /** Turns one clause into a ticket line, or a question when it can't be sure. */
 export function parseClause(clause: string): TicketLine | Question | null {
   const words = nearMisses(clause.split(" ").filter((w) => w.length > 0));
@@ -214,6 +228,9 @@ export function parseClause(clause: string): TicketLine | Question | null {
   const item = hit.item;
   const quantity = readQuantity(words);
   const size = isSized(item) ? readSize(words) : null;
+  if (missingCount(words, hit)) {
+    return { kind: "needs_quantity", heard: clause, itemId: item.id, name: item.name, size };
+  }
   if (isSized(item) && size === null) {
     return { kind: "needs_size", heard: clause, itemId: item.id, name: item.name };
   }
@@ -245,7 +262,7 @@ function readSizeOnly(clause: string): { size: Size; quantity: number | null; al
   return size === null ? null : { size, quantity, all };
 }
 
-function lineFor(item: MenuItem, quantity: number, size: Size, heard: string): TicketLine {
+function lineFor(item: MenuItem, quantity: number, size: Size | null, heard: string): TicketLine {
   return { itemId: item.id, name: item.name, quantity, size, without: [], extra: [], lineTotal: (priceOf(item, size) ?? 0) * quantity, heard };
 }
 
@@ -336,6 +353,8 @@ export function askFor(q: Question): string {
       return `Did you mean ${joinList(q.options.map((o) => o.toLowerCase()), "or")}?`;
     case "unknown_item":
       return "Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.";
+    case "needs_quantity":
+      return `How many ${plural(q.name.replace(/ \(\d+\)$/, "").toLowerCase())}?`;
   }
 }
 
@@ -384,6 +403,22 @@ export function answerItem(order: ParsedOrder, questionIndex: number, itemName: 
     const unit = priceOf(item, size) ?? 0;
     lines = [...order.lines, { itemId: item.id, name: item.name, quantity, size, without: [], extra: [], lineTotal: unit * quantity, heard: q.heard }];
   }
+  const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+  return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
+}
+
+/** The driver tapped how many of a plural item they want. Sized items with no size then ask for one. */
+export function answerQuantity(order: ParsedOrder, questionIndex: number, quantity: number): ParsedOrder {
+  const q = order.questions[questionIndex];
+  if (!q || q.kind !== "needs_quantity" || quantity < 1 || quantity > MAX_QUANTITY) return order;
+  const item = MENU.find((m) => m.id === q.itemId);
+  if (!item) return order;
+  const rest = order.questions.filter((_, i) => i !== questionIndex);
+  let lines = order.lines;
+  let questions: Question[] = rest;
+  const heard = `${quantity} ${q.heard}`;
+  if (isSized(item) && q.size === null) questions = [...rest, { kind: "needs_size", heard, itemId: item.id, name: item.name }];
+  else lines = [...order.lines, { ...lineFor(item, quantity, q.size, q.heard), ...readModifiers(q.heard.split(" "), item) }];
   const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
   return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
 }

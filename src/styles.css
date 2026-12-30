@@ -138,3 +138,4 @@ footer { margin-top: 18px; color: var(--muted); font-size: 13px; text-align: cen
   .actions { grid-template-columns: 1fr; }
   .said { font-size: 19px; }
 }
+.row-btns button.num { min-width: 44px; justify-content: center; }

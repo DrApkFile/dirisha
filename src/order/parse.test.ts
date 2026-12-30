@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseOrder, readBack, splitClauses, formatCents, answerSize, answerItem } from "./parse";
+import { parseOrder, readBack, splitClauses, formatCents, answerSize, answerItem, answerQuantity, askFor } from "./parse";
 
 describe("parseOrder turns a signed order into a ticket", () => {
   it("reads quantities, sizes and items from a plain sentence", () => {
@@ -182,5 +182,37 @@ describe("near misses fixed before asking", () => {
   it("still asks about an unsized milk", () => {
     const o = parseOrder("A milk, please.");
     expect(o.complete).toBe(false);
+  });
+});
+
+describe("asks how many when a plural item has no count", () => {
+  it("asks instead of assuming one ('chicken nuggets')", () => {
+    const o = parseOrder("Chicken nuggets and a water.");
+    expect(o.lines.map((l) => l.itemId)).toEqual(["water"]);
+    expect(o.questions).toEqual([{ kind: "needs_quantity", heard: "chicken nuggets", itemId: "nuggets", name: "Chicken nuggets (6)", size: null }]);
+    expect(askFor(o.questions[0]!)).toBe("How many chicken nuggets?");
+    expect(o.complete).toBe(false);
+  });
+  it("does not treat 'for' as four, and asks", () => {
+    expect(parseOrder("For burgers, please.").questions[0]?.kind).toBe("needs_quantity");
+  });
+  it("leaves menu names that are plural alone ('large fries')", () => {
+    expect(parseOrder("Large fries.").complete).toBe(true);
+  });
+  it("leaves counted and singular items alone", () => {
+    expect(parseOrder("Two burgers and a coffee, small.").questions).toEqual([]);
+    expect(parseOrder("A burger.").complete).toBe(true);
+  });
+  it("fills the line in when the driver taps a number", () => {
+    const o = parseOrder("Cheeseburgers with no onions.");
+    const done = answerQuantity(o, 0, 3);
+    expect(done.lines.map((l) => [l.itemId, l.quantity, l.without])).toEqual([["cheeseburger", 3, ["onion"]]]);
+    expect(done.complete).toBe(true);
+  });
+  it("then asks for a size when the item needs one", () => {
+    const o = parseOrder("Cokes.");
+    const next = answerQuantity(o, 0, 2);
+    expect(next.questions[0]?.kind).toBe("needs_size");
+    expect(answerSize(next, 0, "large").lines.map((l) => [l.itemId, l.quantity, l.size])).toEqual([["cola", 2, "large"]]);
   });
 });

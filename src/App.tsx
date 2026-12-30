@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { answerItem, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
+import { answerItem, answerQuantity, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
 import { MENU, isSized, priceOf, type Size } from "./order/menu";
 import { openLaneCall, type LaneCall } from "./realtime/laneCall";
 import type { Segment } from "./realtime/events";
@@ -178,6 +178,13 @@ export function App() {
     setStep(next.complete ? "heard" : "asking");
   }
 
+  function tapQuantity(i: number, n: number) {
+    if (!order) return;
+    const next = answerQuantity(order, i, n);
+    setOrder(next);
+    setStep(next.complete ? "heard" : "asking");
+  }
+
   function tapItem(i: number, name: string) {
     if (!order) return;
     const next = answerItem(order, i, name);
@@ -320,7 +327,7 @@ export function App() {
           {order && order.questions.length > 0 && (
             <div className="asks" aria-live="polite">
               {order.questions.map((q, i) => (
-                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onSign={() => void sign(askFor(q))} />
+                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onQuantity={(n) => tapQuantity(i, n)} onSign={() => void sign(askFor(q))} />
               ))}
             </div>
           )}
@@ -365,7 +372,7 @@ export function App() {
                 {order.questions.map((q, i) => (
                   <li key={`q${i}`} className="pending">
                     <span className="qty">?</span>
-                    <span className="item">{q.kind === "needs_size" ? `${q.name}: size not given` : `Unclear: “${q.heard}”`}</span>
+                    <span className="item">{q.kind === "needs_size" ? `${q.name}: size not given` : q.kind === "needs_quantity" ? `${q.name}: how many?` : `Unclear: “${q.heard}”`}</span>
                     <span className="price">—</span>
                   </li>
                 ))}
@@ -454,7 +461,7 @@ function itemCount(o: ParsedOrder): string {
   return `${n} ${n === 1 ? "item" : "items"}`;
 }
 
-function QuestionCard({ q, onSize, onItem, onSign }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onSign: () => void }) {
+function QuestionCard({ q, onSize, onItem, onQuantity, onSign }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onQuantity: (n: number) => void; onSign: () => void }) {
   return (
     <div className="ask">
       <div className="ask-text">
@@ -467,6 +474,7 @@ function QuestionCard({ q, onSize, onItem, onSign }: { q: Question; onSize: (s: 
       <div className="row-btns">
         {q.kind === "needs_size" && (["small", "medium", "large"] as const).map((s) => <button key={s} onClick={() => onSize(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}
         {q.kind === "ambiguous_item" && q.options.map((o) => <button key={o} onClick={() => onItem(o)}>{o}</button>)}
+        {q.kind === "needs_quantity" && [1, 2, 3, 4, 5, 6].map((n) => <button key={n} className="num" onClick={() => onQuantity(n)}>{n}</button>)}
         <button className="ghost" onClick={onSign}>Sign this question</button>
       </div>
     </div>
