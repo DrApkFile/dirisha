@@ -1,0 +1,48 @@
+// Scores one eval run under every setting: model, hint, parser version and two-model selection.
+// Usage: npx tsx scripts/compare.ts eval/dev-orders.json eval/runs/dev-grid.jsonl
+import { readFileSync } from "node:fs";
+import { parseOrder } from "../src/order/parse";
+import { parseOrder as parseDec28 } from "./baseline/parse-dec28";
+import { selectTranscript } from "../src/order/select";
+
+type Line = [string, number, string | null];
+interface Expected { id: string; text: string; lines: Line[]; questions: string[] }
+type Result = { status: string; text: string | null; confidence: number | null; wall_ms?: number };
+const [ordersPath, runPath, ...flags] = process.argv.slice(2);
+const expected = new Map((JSON.parse(readFileSync(ordersPath!, "utf8")) as Expected[]).map((o) => [o.id, o]));
+const rows = readFileSync(runPath!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+const keys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => k.startsWith("iris"))))].sort();
+const want = (e: Expected) => e.lines.map((l) => l.join("|")).sort().join(",") + "#" + [...e.questions].sort().join(",");
+const got = (o: { lines: readonly { itemId: string; quantity: number; size: string | null }[]; questions: readonly { kind: string }[] }) =>
+  o.lines.map((l) => `${l.itemId}|${l.quantity}|${l.size}`).sort().join(",") + "#" + o.questions.map((q) => q.kind).sort().join(",");
+
+function score(name: string, pick: (row: Record<string, unknown>) => { order: ReturnType<typeof parseOrder> } | null) {
+  let exact = 0, caught = 0, silent = 0, missing = 0;
+  const misses: string[] = [];
+  for (const row of rows) {
+    const e = expected.get(row.id as string);
+    if (!e) continue;
+    const p = pick(row);
+    if (!p) { missing++; continue; }
+    if (got(p.order) === want(e)) exact++;
+    else if (p.order.complete) { silent++; misses.push(`SILENT ${row.id}`); }
+    else { caught++; misses.push(`asked ${row.id}`); }
+  }
+  console.log(`${name.padEnd(46)} exact ${String(exact).padStart(2)}  caught ${String(caught).padStart(2)}  silent ${String(silent).padStart(2)}  missing ${missing}`);
+  if (flags.includes("--misses")) console.log("   ", misses.join(" "));
+}
+const text = (row: Record<string, unknown>, k: string) => { const r = row[k] as Result | undefined; return r && r.status === "completed" && r.text !== null ? r : null; };
+for (const k of keys) score(`${k} | Dec 28 parser`, (row) => { const r = text(row, k); return r ? { order: parseDec28(r.text!) as never } : null; });
+for (const k of keys) score(`${k} | current parser`, (row) => { const r = text(row, k); return r ? { order: parseOrder(r.text!) } : null; });
+for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
+  const a = keys[i]!, b = keys[j]!;
+  score(`select(${a}, ${b})`, (row) => {
+    const ra = text(row, a), rb = text(row, b);
+    if (!ra || !rb) return null;
+    const s = selectTranscript([{ model: a, text: ra.text!, confidence: ra.confidence }, { model: b, text: rb.text!, confidence: rb.confidence }]);
+    // A disagreement between models is shown to the driver as "please check", so it counts as a question.
+    return { order: s.disagree ? { ...s.order, complete: false } : s.order };
+  });
+}
+const lat = (k: string) => rows.map((r) => (r[k] as Result | undefined)?.wall_ms).filter((x): x is number => typeof x === "number").sort((x, y) => x - y);
+for (const k of keys) { const l = lat(k); if (l.length) console.log(`latency ${k}: p50 ${l[Math.floor(l.length * 0.5)]} ms, p95 ${l[Math.min(l.length - 1, Math.floor(l.length * 0.95))]} ms, n=${l.length}`); }
