@@ -285,3 +285,164 @@ Hero check at the end: open the live site on a phone, press Play sample, see tex
 ## 16. Stack reference
 
 React 19, Vite 8, TypeScript 5, Vitest 5, Vercel functions (Node). Sign-Speak v1: docs.sign-speak.com, `/v1/openapi.json`, `/v1/asyncapi.json`. Sources for the pain: FindLaw on Cirrincione v. Taco Bell; Foodbeast on the Starbucks St. Augustine signing store; GlobeNewswire on the Oublié kiosk.
+
+
+---
+
+## 17. Evaluation design (decided before any F2 run)
+
+### 17.1 What the headline claim is
+
+"Dirisha turns a signed drive-thru order into the right ticket, or asks, and almost never sends a wrong ticket without a question." That is a claim about tickets, not about translation quality, so the main metric is ticket-level, not BLEU or word error rate.
+
+### 17.2 Metrics, per order
+
+| Metric | Definition |
+|---|---|
+| Exact ticket | Lines (item, quantity, size) and question kinds equal the expected answer. |
+| Caught | Not exact, but the order is incomplete (at least one question), so the driver is asked before anything reaches the kitchen. |
+| Silent wrong | Not exact and complete: a wrong ticket would be read back with no question. The read-back still shows it to the driver, but this is the number we work hardest to lower. |
+| Text exact | IRIS 5 text equals the sentence after lowercasing and removing punctuation (reported, not optimised). |
+| Latency | Wall time from create to completed for translation; p50 and p95 per model. |
+
+Reported per set: count and share of each, with the run file and its SHA-256.
+
+### 17.3 Sets
+
+1. **Test (frozen, 24 orders).** Written on Dec 28 before any recognition run. Clips generated once by the avatar `v2-subject-2` with `slg.3.md` and committed to `eval/clips/test/`. Never used to choose rules.
+2. **Dev (40 orders).** Written on Dec 30, different phrasings, every menu item at least twice, numbers one to ten, all three sizes, modifiers, off-menu items, shared sizes ("all large"), split sizes ("one small and one large") and filler. All tuning happens here.
+3. **Human (How2Sign test split, up to 40 sentences).** Real signers. Chosen by a fixed rule (at least two food or ordering words, 2 to 10 seconds, 3 to 16 words) written before any result was seen. Different domain (instructional videos, not drive-thru orders), so the ticket metric does not apply; the measured quantity is food-word recall: the share of food words in the reference that appear in IRIS 5's text after Dirisha's normalisation. Reported separately from the avatar numbers, never added to them.
+
+### 17.4 Controls and baselines
+
+- **Baseline:** `iris.5.glance`, no hint, Dec 28 parser. This is what shipped on Dec 28.
+- **Ablations:** each F2 component switched on alone (model swap, hint, lexicon, near-miss matching, selection), then all together, so the README credits only what moved the number.
+- **Ceiling:** the parser on the exact sentence text (100% on test, measured; 37 of 40 on dev before F2 fixes, measured). Shows how much of the gap is recognition and how much is the order layer.
+
+### 17.5 Pass bar (set now)
+
+- Silent wrong on test at or below 2 of 24 (from 3 to 4 of 24 at baseline).
+- Exact ticket on test up by at least 4 orders over baseline, or the README says plainly that it did not move.
+- No rule added in F2 may lower the dev score of any other order.
+
+---
+
+## 18. Order layer specification
+
+### 18.1 Clause splitting
+
+Split on commas, "and", "plus", "also", "then", sentence ends. Keep "with", "without", "no", "extra", "hold" attached to the clause they modify. A clause that contains only a modifier keyword (no, without, hold, extra, more, double) attaches to the previous line; any other clause with no menu match is an unknown item, never silently dropped.
+
+### 18.2 Quantities
+
+Words one to ten, digits, "a", "an", "a couple of" (2), "a few" (ask). Quantity above ten asks for confirmation. A quantity before a list ("two burgers, two cokes") binds to its own item only.
+
+### 18.3 Sizes
+
+small, medium, large, and the near forms regular (medium), big (large), little (small). "All large" or "all medium" at the end applies to every sized line in the order that has no size. "One small and one large" after a sized item splits it into two lines.
+
+### 18.4 Domain lexicon (F2)
+
+Rules are written as general drive-thru English, each with a reason, and checked on dev only:
+
+| Heard | Becomes | Reason |
+|---|---|---|
+| hamburger(s), hamburgers | burger | Common name for the item |
+| soda, pop, coca cola, cokes | cola | Common names |
+| french fries, chips, fry | fries | Common names |
+| vegetable wrap(s), veg wrap | veggie wrap | Common names |
+| cone(s), ice cream cone(s) | ice cream | Common names |
+| chicken burger | chicken sandwich | Common name |
+| shake(s), milk shake | milkshake | Common names |
+| bottle of water, bottled water, waters | water | Common names |
+| "a cup of coffee" | coffee (no size) | Container words are not sizes |
+| filler: please, thank you, thanks, hi, hello, that's all, that's it, just, I want, I'd like, can I get, can I have, give me, I'll have | removed | Politeness and framing carry no item |
+
+### 18.5 Near-miss matching (F2)
+
+After the lexicon, a token run that matches no menu term is compared with every menu alias by normalised edit distance. A run becomes a suggestion (never a ticket line) when its distance to exactly one alias is at most 0.25 of the alias length and at least 0.2 better than the second best. Suggestions show as buttons on the question card ("Did you mean milkshake?"). The ticket only changes when the driver taps.
+
+### 18.6 Candidate selection (F2)
+
+When enabled, the server runs two models on the same clip and parses both. It keeps the candidate with, in order: fewer unknown-item questions; more ticket lines; higher confidence. If the two candidates disagree on any line, the order gets a "please check" note on the read-back. The cost is one extra recognition per order; the README states it.
+
+### 18.7 Question wording (what the avatar signs and the screen shows)
+
+| Question | English sent to the avatar | Buttons |
+|---|---|---|
+| needs_size | "What size {item}? Small, medium or large?" | Small · Medium · Large |
+| unknown_item | "Sorry, I didn't catch one item. Can you sign it again?" | Up to three suggestions · Sign again |
+| ambiguous_item | "Which one: {a} or {b}?" | {a} · {b} |
+| quantity_check | "You asked for {n} {item}. Is that right?" | Yes · Change |
+| read_back | "{lines}. Total {total}. Is that right?" | Confirm · Change |
+
+---
+
+## 19. Acceptance tests (named as behaviour)
+
+1. A clean order becomes a ticket and a read-back, and Send stays disabled until Confirm.
+2. A sized item with no size asks for the size and never guesses.
+3. An off-menu item asks and offers up to three suggestions.
+4. Two menu matches for one clause ask which one.
+5. "All large" sizes every unsized line and only those.
+6. "One small and one large" splits a sized item into two lines.
+7. A modifier-only clause attaches to the line before it.
+8. Filler phrases never become unknown items.
+9. A crew edit of a recognised line sends one feedback call with the segment id and rating bad.
+10. A failed client-secret mint shows "Type instead" and the error code on the crew screen.
+11. The secret key never appears in any response body or log line (tested by searching every handler response).
+12. Every reported number in the README has a run file whose SHA-256 is in `eval/MANIFEST.json`.
+
+---
+
+## 20. Risk register
+
+| Risk | Likelihood | Impact | Plan |
+|---|---|---|---|
+| Recognition too weak on food names | High (seen Dec 28) | High | F2 lexicon, near-miss suggestions, read-back; report honestly |
+| No licensed human clips | Medium | High on Deaf impact | How2Sign (CC BY-NC 4.0, research use) for measurement only; never shown in the video without permission |
+| API credit runs out ($100 free) | Low to medium | High | Frozen clips, cached sample outputs, usage printed after each run |
+| Real-time session limit (2) during judging | Medium | Medium | Sample mode uses REST and recorded outputs; live mode shows queue position |
+| Vercel cold start | Medium | Low | Sample mode works from static files; functions warm on first press |
+| Judges without a camera | High | High | Sample mode is the default page |
+| Deaf judges object to avatar-only replies | Medium | Medium | Text always shown next to the avatar; avatar can be hidden |
+
+---
+
+## 21. Business case
+
+- **Who pays:** quick-service restaurant chains with drive-thrus, and kiosk vendors who sell to them. In the US the ADA requires effective communication with Deaf customers; the DOJ has settled with a chain over written orders at drive-thrus.
+- **Why now:** IRIS 5 real-time with Sign Activity Detection makes a hands-free start possible for the first time; earlier tools needed a button, typing, or a signing employee.
+- **First market:** US chains with existing order-point screens (many already have one), where Dirisha is a camera and a web page on hardware they own.
+- **What a pilot looks like:** one store, one lane, a tablet at the order point, crew screen on the existing POS monitor, a week of orders with the manager's correction report feeding Sign-Speak's feedback endpoint.
+
+---
+
+## 22. Judge path (top of README)
+
+1. Open the live link. No login.
+2. Press "Play sample order 1". See the clip, IRIS 5 text, the ticket, the read-back and the avatar's reply.
+3. Press "Run it live" to send the same clip to IRIS 5 now and watch the real call happen with its timing.
+4. Optional: switch to live mode, allow the camera, and sign.
+
+---
+
+## 23. Data and file formats
+
+- `eval/orders.json`, `eval/dev-orders.json`: `[{ id, text, lines: [[itemId, quantity, size|null]], questions: [kind] }]`.
+- `eval/runs/<set>-<label>.jsonl`: one row per clip, `{ id, said, <model>[+<hint>]: { status, text, confidence, segments, seconds, model_snapshot, wall_ms, error } }`.
+- `eval/runs/human-<label>.jsonl`: `{ name, said, food_words, seconds, <model>: {...} }`.
+- `eval/MANIFEST.json`: `{ run_file: { sha256, git_commit, models, clip_set_sha256, created_at } }`.
+- `public/samples/s1..s3.mp4` and `public/samples/outputs.json`: recorded clips and the real API answers the sample mode plays.
+
+---
+
+## 24. Day plan (compressed, Dec 30 to Jan 1 05:59 Lagos)
+
+| When (Lagos) | Work | Check |
+|---|---|---|
+| Dec 30 03:00 to 06:00 | Day 0 gate, PRD, frozen clips, dev set, human set started | Clips committed, runs started |
+| Dec 30 06:00 to 14:00 | F2 accuracy on dev, then one test run | Before/after table |
+| Dec 30 14:00 to 20:00 | F3 human numbers, F4 latency, manifest, review | REVIEW.md, MANIFEST.json |
+| Dec 30 20:00 to Dec 31 12:00 | README, live site checks, video, script, submission text | Hero check on a phone |
+| Dec 31 12:00 to 23:00 | Kene records voice, submits | Submitted before 04:00 Lagos Jan 1 for margin |
