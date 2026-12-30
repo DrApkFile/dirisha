@@ -8,9 +8,22 @@ import { selectTranscript } from "../src/order/select";
 type Line = [string, number, string | null];
 interface Expected { id: string; text: string; lines: Line[]; questions: string[] }
 type Result = { status: string; text: string | null; confidence: number | null; wall_ms?: number };
-const [ordersPath, runPath, ...flags] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const flags = args.filter((a) => a.startsWith("--"));
+const [ordersPath, ...runPaths] = args.filter((a) => !a.startsWith("--"));
 const expected = new Map((JSON.parse(readFileSync(ordersPath!, "utf8")) as Expected[]).map((o) => [o.id, o]));
-const rows = readFileSync(runPath!, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>);
+// Later files fill in results the earlier ones lack (a re-run of clips the API dropped).
+const merged = new Map<string, Record<string, unknown>>();
+for (const p of runPaths) for (const l of readFileSync(p!, "utf8").split("\n").filter(Boolean)) {
+  const r = JSON.parse(l) as Record<string, unknown>;
+  const prev = merged.get(r.id as string) ?? {};
+  for (const [k, v] of Object.entries(r)) {
+    const ok = (x: unknown) => typeof x === "object" && x !== null && (x as { status?: string }).status === "completed";
+    if (!(k in prev) || (k.startsWith("iris") && !ok(prev[k]) && ok(v))) prev[k] = v;
+  }
+  merged.set(r.id as string, prev);
+}
+const rows = [...merged.values()];
 const keys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => k.startsWith("iris"))))].sort();
 const want = (e: Expected) => e.lines.map((l) => l.join("|")).sort().join(",") + "#" + [...e.questions].sort().join(",");
 const got = (o: { lines: readonly { itemId: string; quantity: number; size: string | null }[]; questions: readonly { kind: string }[] }) =>
