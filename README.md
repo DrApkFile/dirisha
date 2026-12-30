@@ -8,10 +8,12 @@
 
 ## Try it in 30 seconds
 
-1. Open the live site and stay on **No camera: sample orders**.
-2. Press **Two cheeseburgers and large fries**. A clip of Sign-Speak's avatar signing the order plays, and IRIS 5 reads it live.
-3. The crew screen shows the ticket and the total. Press **Sign the order back** and the window answers in ASL.
-4. Press **Burger, no onions, and a coke (no size)**. Dirisha does not guess the size: it signs the question back.
+Open **https://dirisha-orcin.vercel.app** (no sign-in, no camera needed) and stay on **Sample orders**.
+
+1. Press **Two cheeseburgers and large fries**. Sign-Speak's avatar signs the order and IRIS 5's answer appears at once (recorded earlier; press **Run it live now** to send the clip to IRIS 5 yourself, about 15 seconds).
+2. The crew screen shows the ticket and the total. Press **Sign the order back**, then **Driver signed yes**, then **Send to kitchen**. The kitchen button stays off until the driver has seen the order signed back.
+3. Press **Burger, no onions, and a coke (no size)**. IRIS 5 heard "for burgers", so Dirisha asks how many and what size instead of guessing. Tap **1**, then **Medium**.
+4. Press **Something not on the menu**. Dirisha asks, and offers the closest thing it sells.
 
 Have a webcam and know ASL? Switch to **Live camera** and just sign. Dirisha starts reading when you start signing and stops when you stop. There is no button to press.
 
@@ -95,4 +97,5 @@ SIGN_SPEAK_API_KEY=s8k_sk_... npx vercel dev
 - ASL only, and English text on the crew side, because IRIS 5 recognizes ASL today.
 - The menu is a made-up 12-item menu; a real restaurant would load its own.
 - A drive-thru is not an interpreter. Dirisha is for short, routine orders at a counter where no interpreter is ever on shift. It is not meant for medical, legal or emergency conversations.
-- The sample clips are signed by Sign-Speak's avatar, not by a Deaf signer.
+- Every test clip is signed by Sign-Speak's avatar, not by a Deaf signer. Human-signer results are reported separately above, from research clips we only measured on.
+- IRIS 5 still mishears numbers and some food words. Dirisha's answer is to ask and to sign every order back, not to trust the transcript.
