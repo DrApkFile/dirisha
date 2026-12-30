@@ -124,3 +124,27 @@ describe("helpers", () => {
     expect(formatCents(1547)).toBe("$15.47");
   });
 });
+
+describe("sizes said once for several items", () => {
+  const key = (o: ReturnType<typeof parseOrder>) => o.lines.map((l) => `${l.itemId}|${l.quantity}|${l.size}`).sort();
+  it("'all large' sizes every item still waiting for a size, and only those", () => {
+    const o = parseOrder("Two burgers, two cokes and a medium fries, all large.");
+    expect(key(o)).toEqual(["burger|2|null", "cola|2|large", "fries|1|medium"]);
+    expect(o.complete).toBe(true);
+  });
+  it("'one small and one large' splits a sized item into two lines", () => {
+    const o = parseOrder("Two milkshakes, one small and one large.");
+    expect(key(o)).toEqual(["milkshake|1|large", "milkshake|1|small"]);
+    expect(o.questions).toEqual([]);
+  });
+  it("a lone size with nothing waiting for one is still a question, never dropped", () => {
+    const o = parseOrder("A burger, large.");
+    expect(o.lines.map((l) => l.itemId)).toEqual(["burger"]);
+    expect(o.complete).toBe(false);
+    expect(o.questions.map((q) => q.kind)).toEqual(["unknown_item"]);
+  });
+  it("closing phrases are not items", () => {
+    expect(parseOrder("That's all, just one water.").complete).toBe(true);
+    expect(parseOrder("A burger. That's it, thanks.").questions).toEqual([]);
+  });
+});

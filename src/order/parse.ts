@@ -44,7 +44,11 @@ const FILLER = new Set([
   "have", "order", "ordering", "for", "the", "of", "some", "also", "too", "plus", "then", "and", "with",
   "thank", "thanks", "you", "hi", "hello", "hey", "yes", "ok", "okay", "will", "take", "need", "it", "that",
   "is", "all", "be", "to", "just", "um", "so", "let", "lets", "let's", "im", "i'm", "id", "i'd", "order:",
+  "thats", "ill", "its", "done", "nothing", "else", "both", "each", "them", "those", "these", "one's",
 ]);
+
+/** Words that, with a size and maybe a number, only say what size an earlier item is ("all large", "one small"). */
+const SIZE_ONLY_EXTRA = new Set(["all", "both", "each", "of", "them", "those", "these", "and", "make", "it", "they", "are", "please"]);
 
 const MAX_QUANTITY = 20;
 
@@ -208,6 +212,28 @@ function isQuestion(x: TicketLine | Question): x is Question {
   return "kind" in x;
 }
 
+/** "all large" -> { size: large, quantity: null, all: true }; "one small" -> { size: small, quantity: 1 }. Else null. */
+function readSizeOnly(clause: string): { size: Size; quantity: number | null; all: boolean } | null {
+  const words = clause.split(" ").filter((w) => w.length > 0);
+  if (words.length === 0 || words.length > 5) return null;
+  let size: Size | null = null;
+  let quantity: number | null = null;
+  let all = false;
+  for (const w of words) {
+    if (w in SIZE_WORDS) { if (size !== null) return null; size = SIZE_WORDS[w]!; continue; }
+    if (/^\d+$/.test(w) || (w in NUMBER_WORDS && w !== "a" && w !== "an")) { quantity = /^\d+$/.test(w) ? Number(w) : NUMBER_WORDS[w]!; continue; }
+    if (w === "a" || w === "an") { quantity = quantity ?? 1; continue; }
+    if (w === "all" || w === "both" || w === "each") { all = true; continue; }
+    if (SIZE_ONLY_EXTRA.has(w) || FILLER.has(w)) continue;
+    return null;
+  }
+  return size === null ? null : { size, quantity, all };
+}
+
+function lineFor(item: MenuItem, quantity: number, size: Size, heard: string): TicketLine {
+  return { itemId: item.id, name: item.name, quantity, size, without: [], extra: [], lineTotal: (priceOf(item, size) ?? 0) * quantity, heard };
+}
+
 /**
  * The only path from recognized signing to a kitchen ticket. Deterministic: the
  * model translates, this code decides. Anything it is not sure about becomes a
@@ -216,7 +242,27 @@ function isQuestion(x: TicketLine | Question): x is Question {
 export function parseOrder(text: string): ParsedOrder {
   const lines: TicketLine[] = [];
   const questions: Question[] = [];
+  const resolvedSplit = new Set<Question>();
   for (const clause of splitClauses(text)) {
+    const sizeOnly = readSizeOnly(clause);
+    const pending = questions.filter((q): q is Extract<Question, { kind: "needs_size" }> => q.kind === "needs_size");
+    if (sizeOnly && pending.length > 0) {
+      if (sizeOnly.all || sizeOnly.quantity === null) {
+        // "two burgers, two cokes, all large": every item still waiting for a size takes this one.
+        for (const q of pending) {
+          const item = MENU.find((m) => m.id === q.itemId)!;
+          lines.push(lineFor(item, readQuantity(q.heard.split(" ")), sizeOnly.size, `${q.heard}, ${clause}`));
+          questions.splice(questions.indexOf(q), 1);
+        }
+      } else {
+        // "two milkshakes, one small and one large": each part becomes its own line of the last waiting item.
+        const q = pending.at(-1)!;
+        const item = MENU.find((m) => m.id === q.itemId)!;
+        lines.push(lineFor(item, sizeOnly.quantity, sizeOnly.size, `${q.heard}, ${clause}`));
+        resolvedSplit.add(q);
+      }
+      continue;
+    }
     const result = parseClause(clause);
     if (result === null) {
       // "no onions" after "a burger": attach to the previous line if that item allows it.
@@ -237,6 +283,10 @@ export function parseOrder(text: string): ParsedOrder {
     }
     if (isQuestion(result)) questions.push(result);
     else lines.push(result);
+  }
+  for (const q of resolvedSplit) {
+    const i = questions.indexOf(q);
+    if (i >= 0) questions.splice(i, 1);
   }
   const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
   return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
