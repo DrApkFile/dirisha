@@ -10,6 +10,16 @@ API = "https://api.sign-speak.com/v1"
 KEY = os.environ["SIGN_SPEAK_API_KEY"].strip()
 MODELS = [m.strip() for m in os.environ.get("MODELS", "iris.5.glance").split(",") if m.strip()]
 LIMIT = int(os.environ.get("LIMIT", "40"))
+# Same capture variants as scripts/eval.mjs: as filmed, half a second of still lead-in, slowed with a lead-in.
+VARIANTS = [v.strip() for v in os.environ.get("VARIANTS", "raw").split(",") if v.strip()]
+FILTERS = {"pad": "tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+           "padslow": "setpts=PTS/0.75,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone"}
+def prepare(path, variant):
+    if variant == "raw": return path
+    out = f"/tmp/h2s-{os.path.basename(path)}-{variant}.mp4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", path, "-vf", f"{FILTERS[variant]},scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                    "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out], check=True)
+    return out
 REPO = "martinctl/how2sign-asl-clips"   # How2Sign sentence clips (CC BY-NC 4.0), one train shard
 FOOD_NOUNS = {"burger","burgers","hamburger","hamburgers","cheeseburger","chicken","sandwich","sandwiches","nugget","nuggets","wrap","wraps",
               "fries","salad","salads","coke","soda","water","coffee","milkshake","shake","shakes","cream","cone","pizza","bread","cheese",
@@ -52,13 +62,15 @@ def call(method, path, body=None):
 out = []
 for p in picked:
     local = hf_hub_download(REPO, by_stem[p["name"]], repo_type="dataset")
-    data = base64.b64encode(open(local, "rb").read()).decode()
-    for m in MODELS:
-        t0 = time.time(); tx = call("POST", "/sign/translations", {"model": m, "input": {"data": data, "mime_type": "video/mp4"}})
+    for v in VARIANTS:
+      data = base64.b64encode(open(prepare(local, v), "rb").read()).decode()
+      for model in MODELS:
+        m = model if v == "raw" else f"{model}@{v}"
+        t0 = time.time(); tx = call("POST", "/sign/translations", {"model": model, "input": {"data": data, "mime_type": "video/mp4"}})
         while tx.get("status") in ("queued", "in_progress"): time.sleep(2); tx = call("GET", f"/sign/translations/{tx['id']}")
         p[m] = {"status": tx.get("status"), "text": tx.get("text"), "confidence": tx.get("confidence"), "wall_ms": int((time.time() - t0) * 1000), "seconds": (tx.get("usage") or {}).get("input_seconds"), "error": tx.get("error")}
     out.append(p)
-    print(json.dumps({"name": p["name"], "said": p["said"], **{m: (p.get(m) or {}).get("text") for m in MODELS}}))
+    print(json.dumps({"name": p["name"], "said": p["said"], **{k: v.get("text") for k, v in p.items() if k.startswith("iris")}}))
 os.makedirs("eval/runs", exist_ok=True)
 with open(f"eval/runs/human-{os.environ.get('LABEL', 'run')}.jsonl", "w") as f:
     for p in out: f.write(json.dumps(p) + "\n")

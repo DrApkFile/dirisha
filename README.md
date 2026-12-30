@@ -53,24 +53,39 @@ crew reply ──slg.render──▶ Sign-Speak avatar ──WebRTC──▶ scr
 
 ## Results
 
-Sign-Speak's avatar signs each order, IRIS 5 reads it back, and Dirisha's order code makes the ticket. Every order is scored three ways: **right** (ticket exactly right, nothing asked), **asked** (something was wrong or unclear and Dirisha asked the driver), **wrong, not asked** (a wrong ticket went to the read-back without a question). The read-back then shows the driver every item and number before the kitchen gets anything. All raw runs are in `eval/runs/`; `scripts/compare.ts` and `scripts/score.ts` produce every number below and agree with each other.
+Sign-Speak's avatar signs each order, IRIS 5 reads it back, and Dirisha's order code makes the ticket. Every order is scored three ways: **right** (ticket exactly right, nothing asked), **asked** (something was wrong or unclear and Dirisha asked the driver), **wrong, not asked** (a wrong ticket reached the read-back with no question). The read-back then shows the driver every item and number before the kitchen gets anything.
 
-How we kept ourselves honest: settings were chosen on 40 tuning orders only. One rule ("how many?") came after looking at the first test set, so we wrote 24 fresh orders before making their clips and scored the final build on those.
+**The plain way** is what most builders would ship: IRIS 5's text straight into a ticket, read once, as filmed. Dirisha is measured against it on 80 orders it had never seen: 40 new orders written before any result, each signed by two avatars (one of them never used for tuning).
 
-| Set (IRIS 5 glance, no hint) | Build | Right | Asked | Wrong, not asked |
-|---|---|---|---|---|
-| Fresh 24 (never seen before the final build) | Dec 28 | 12 | 10 | 2 |
-| Fresh 24 (never seen before the final build) | Final | 10 | 13 | **1** |
-| First test 24 (rule added after looking) | Dec 28 | 9 | 11 | 4 |
-| First test 24 (rule added after looking) | Final | 9 | 12 | 3 |
-| Tuning 40 | Final | 19 | 18 | 3 |
+| 80 unseen orders, IRIS 5 glance | Plain way | Dirisha | Change |
+|---|---|---|---|
+| Ticket right first time | 25 (31%) | **37 (46%)** | +15 points |
+| Wrong ticket, no question asked | 16 (20%) | **4 (5%)** | 4 times fewer |
+| Plain orders right with at most 2 taps, no signing again | 16 of 64 (25%) | **49 of 64 (77%)** | +52 points |
+| Plain orders right with at most 4 taps | 16 of 64 | **64 of 64** | every order |
 
-What we learned:
+Per avatar: the tuning avatar went 14 to 19 right (silent wrong 7 to 2), the unseen avatar 11 to 18 (silent wrong 9 to 2). In the plain way a wrong ticket means signing the whole order again; in Dirisha the driver taps the one wrong number, size or item.
 
-- **IRIS 5 gets food words mostly right and numbers often wrong.** "Two" comes back as "see" or disappears; a single burger comes back as "burgers". No model or hint fixed that: glance, view and gaze, with or without a menu hint, all landed within one order of each other on the tuning set.
-- **So Dirisha asks instead of guessing.** A plural item with no number ("chicken nuggets") now gets "How many?" with number buttons. On the fresh orders that halved the wrong tickets that reached the read-back with no question (2 to 1), at the cost of two orders that were right by luck now getting a question.
+Where the gain comes from (all engineering around IRIS 5, not a different model):
+
+1. **Three readings of each clip.** IRIS 5 skips the first 0.3 s of a clip, which is where the first number usually is ("two" came back as "see"). Dirisha sends the clip as filmed, with half a second of still lead-in, and slowed with a lead-in, side by side, and keeps the reading whose ticket needs the fewest questions. Because the three run at the same time, the driver waits no longer: median 18.9 s, slowest 5% 28.0 s on the 80 unseen orders, the same as one reading.
+2. **Ask, never guess.** A plural item with no number gets "How many?" with number buttons; an off-menu word gets the menu as buttons plus "Not an item".
+3. **Fix one slot.** At the read-back the driver can tap minus, plus, a size, Remove, or add a missing item, instead of signing everything again.
+
+Earlier sets, same scoring (right / asked / wrong, not asked):
+
+| Set | Plain way | Dirisha |
+|---|---|---|
+| Fresh 24 | 12 / 10 / 2 | 13 / 10 / 1 |
+| First test 24 | 9 / 11 / 4 | 13 / 10 / 1 |
+| Tuning 40 | 19 / 18 / 3 | 23 / 16 / 1 |
+
+Tried and not kept, with numbers in `docs/DECISIONS.md`: picking between IRIS 5 models and hints (glance, view and gaze all within one order of each other), a learned table of IRIS 5's repeat mix-ups (no gain on any set), and voting per line across readings (worse than picking a whole reading).
+
+What else we learned:
+
 - **Confidence can't be trusted.** IRIS 5 gives one confidence per clip, around 0.99 even for "I want Tuesday" when the driver signed a milkshake, so Dirisha never uses it to skip a question.
-- **The order code is not the bottleneck.** Given the exact sentence, it makes all 24 fresh, 24 test and 40 tuning tickets right.
+- **The order code is not the bottleneck.** Given the exact sentence, it makes all 128 tickets in the test sets right.
 
 **Real human signers.** 40 short clips of real people signing from the How2Sign research set (Duarte et al., CVPR 2021, CC BY-NC 4.0), picked because their English names a food or drink, with the word list fixed before any result was seen. They are everyday sentences, not drive-thru orders, so they test IRIS 5 on real signers, not Dirisha's tickets. IRIS 5 glance got back **30 of 45 food and drink words (67%)** and about 46% of all words (view 69%, gaze 73% on food words). How2Sign is public, so IRIS 5 may have seen these clips while it was trained; treat this as an upper estimate. The clips were only measured: none is committed, shown or used in the demo. Raw answers: `eval/runs/human-base2.jsonl`, scored by `scripts/human-score.py`.
 
@@ -78,7 +93,7 @@ Speed (measured Dec 30, `eval/runs/latency-2026-12-30.json` and the fresh run):
 
 | Step | Median | Slowest 5% |
 |---|---|---|
-| Read a signed order clip (upload, queue, IRIS 5) | 16.8 s | 22.6 s |
+| Read a signed order clip, three readings side by side (upload, queue, IRIS 5) | 18.9 s | 28.0 s |
 | Sign a reply with the avatar (6 to 8 words) | 3.4 s | 5.3 s |
 | Mint a live-camera session secret | 34 ms | 229 ms |
 

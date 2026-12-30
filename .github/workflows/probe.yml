@@ -89,7 +89,7 @@ jobs:
           AVATAR: ${{ inputs.avatar }}
           ORDERS: ${{ inputs.orders }}
       - name: ffmpeg for clip capture variants
-        if: inputs.task == 'eval' && inputs.variants != 'raw' && inputs.variants != ''
+        if: (inputs.task == 'eval' || inputs.task == 'human') && inputs.variants != 'raw' && inputs.variants != ''
         run: sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: node scripts/eval.mjs
         if: inputs.task == 'eval'
@@ -112,6 +112,7 @@ jobs:
         if: inputs.task == 'human'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+          VARIANTS: ${{ inputs.variants }}
           MODELS: ${{ inputs.models }}
           LABEL: ${{ inputs.label }}
           LIMIT: ${{ inputs.limit }}
