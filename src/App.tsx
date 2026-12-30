@@ -189,8 +189,14 @@ export function App() {
     const text = fixText.trim();
     if (!text) return;
     try {
-      await sendCorrection(segmentId, text);
-      setNote(`Correction sent to Sign-Speak to improve IRIS 5: "${text}"`);
+      // A recorded answer's segments belong to the key that recorded it, so Sign-Speak can't take
+      // feedback on them from this site. Fix the ticket here and say how to send a real correction.
+      if (heard?.source === "recorded") {
+        setNote("Ticket corrected. This answer was recorded earlier, so press Run it live now first if you want the correction sent to Sign-Speak.");
+      } else {
+        await sendCorrection(segmentId, text);
+        setNote(`Correction sent to Sign-Speak to improve IRIS 5: "${text}"`);
+      }
       if (heard) take({ ...heard, text, source: "typed" });
     } catch (e) {
       setError(String((e as Error).message));

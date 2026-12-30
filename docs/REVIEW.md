@@ -19,3 +19,6 @@ A fresh pass over Dirisha looking for ways a judge, a driver or a stranger could
 
 ## 13. The feedback route had no guard (found Dec 30, while testing the Fix button)
 `/api/feedback` sends a rating to Sign-Speak with our key, but it skipped the same-site check and the per-address limit that the other spending routes have. Anyone could have flooded Sign-Speak with "bad" ratings in our name. Fixed: same guard, 20 per 10 minutes. The two polling routes only read a job by id and stay open.
+
+## 14. Fix on a recorded sample answer failed with "not_found" (found Dec 30, testing the live site)
+Sign-Speak only lets the key that created a translation send feedback on its segments; any other key gets 404. The three sample answers were recorded by the test key, so the site's key could not correct them. Fixed: on a recorded answer, Fix corrects the ticket on screen and tells the crew to run it live first to send the correction. Tested on the live site: after "Run it live now", Send fix reached Sign-Speak and the ticket was re-read from the corrected sentence.
