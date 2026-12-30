@@ -105,11 +105,15 @@ jobs:
             (cd /tmp/w && git add eval/clips && (git diff --cached --quiet || git commit -qm "Frozen clips: ${{ inputs.set }}") && git push -q origin HEAD:refs/heads/eval-clips) && break
             sleep $((RANDOM % 10 + 5))
           done
+      - run: node scripts/record-samples.mjs
+        if: inputs.task == 'record'
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - name: Keep the results
-        if: inputs.task == 'eval' || inputs.task == 'human'
+        if: inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record'
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"
-          git add eval/runs
+          git add eval/runs public/samples/outputs.json 2>/dev/null || git add eval/runs
           git diff --cached --quiet || git commit -m "Eval: ${{ inputs.task }} ${{ inputs.set }} ${{ inputs.label }}"
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 10 + 5)); done

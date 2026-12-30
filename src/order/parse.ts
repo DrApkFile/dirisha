@@ -334,3 +334,40 @@ function joinList(items: readonly string[], last = "and"): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} ${last} ${items.at(-1)}`;
 }
+
+/**
+ * The driver (or crew) answered a size question by tapping a size. The question becomes a ticket
+ * line with that size; nothing else in the order changes.
+ */
+export function answerSize(order: ParsedOrder, questionIndex: number, size: Size): ParsedOrder {
+  const q = order.questions[questionIndex];
+  if (!q || q.kind !== "needs_size") return order;
+  const item = MENU.find((m) => m.id === q.itemId);
+  if (!item) return order;
+  const words = q.heard.split(" ");
+  const line: TicketLine = { ...lineFor(item, readQuantity(words), size, q.heard), ...readModifiers(words, item) };
+  const lines = [...order.lines, line];
+  const questions = order.questions.filter((_, i) => i !== questionIndex);
+  const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+  return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
+}
+
+/** The driver tapped a suggested item ("Did you mean milkshake?"). Sized items then ask for a size. */
+export function answerItem(order: ParsedOrder, questionIndex: number, itemName: string): ParsedOrder {
+  const q = order.questions[questionIndex];
+  const item = MENU.find((m) => m.name === itemName);
+  if (!q || (q.kind !== "ambiguous_item" && q.kind !== "unknown_item") || !item) return order;
+  const words = q.heard.split(" ");
+  const quantity = readQuantity(words);
+  const size = isSized(item) ? readSize(words) : null;
+  const rest = order.questions.filter((_, i) => i !== questionIndex);
+  let lines = order.lines;
+  let questions: Question[] = rest;
+  if (isSized(item) && size === null) questions = [...rest, { kind: "needs_size", heard: q.heard, itemId: item.id, name: item.name }];
+  else {
+    const unit = priceOf(item, size) ?? 0;
+    lines = [...order.lines, { itemId: item.id, name: item.name, quantity, size, without: [], extra: [], lineTotal: unit * quantity, heard: q.heard }];
+  }
+  const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+  return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
+}

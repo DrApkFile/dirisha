@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseOrder, readBack, splitClauses, formatCents } from "./parse";
+import { parseOrder, readBack, splitClauses, formatCents, answerSize, answerItem } from "./parse";
 
 describe("parseOrder turns a signed order into a ticket", () => {
   it("reads quantities, sizes and items from a plain sentence", () => {
@@ -146,5 +146,25 @@ describe("sizes said once for several items", () => {
   it("closing phrases are not items", () => {
     expect(parseOrder("That's all, just one water.").complete).toBe(true);
     expect(parseOrder("A burger. That's it, thanks.").questions).toEqual([]);
+  });
+});
+
+describe("answering a question with a tap", () => {
+  it("a tapped size turns the size question into a ticket line", () => {
+    const o = parseOrder("A burger and two cokes.");
+    expect(o.questions.map((q) => q.kind)).toEqual(["needs_size"]);
+    const a = answerSize(o, 0, "large");
+    expect(a.lines.map((l) => `${l.itemId}|${l.quantity}|${l.size}`)).toEqual(["burger|1|null", "cola|2|large"]);
+    expect(a.complete).toBe(true);
+  });
+  it("a tapped suggestion for a sized item still asks for its size", () => {
+    const o = parseOrder("A large milk.");
+    const i = o.questions.findIndex((q) => q.kind === "ambiguous_item" || q.kind === "unknown_item");
+    const a = answerItem(o, i, "Milkshake");
+    expect(a.lines.map((l) => `${l.itemId}|${l.size}`)).toEqual(["milkshake|large"]);
+  });
+  it("a tap on something that isn't a question changes nothing", () => {
+    const o = parseOrder("A burger.");
+    expect(answerSize(o, 3, "small")).toBe(o);
   });
 });
