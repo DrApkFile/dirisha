@@ -55,6 +55,12 @@ jobs:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - run: node scripts/schema.mjs
         if: inputs.task == 'schema'
+      - name: Bring the frozen clips (kept on the eval-clips branch, out of main)
+        if: inputs.task == 'clips' || inputs.task == 'eval'
+        run: |
+          if git fetch -q --depth 1 origin eval-clips; then git checkout FETCH_HEAD -- eval/clips 2>/dev/null || true; fi
+          git reset -q eval/clips 2>/dev/null || true
+          ls eval/clips/* 2>/dev/null | head -3 || true
       - run: node scripts/clips.mjs
         if: inputs.task == 'clips'
         env:
@@ -81,11 +87,24 @@ jobs:
           MODELS: ${{ inputs.models }}
           LABEL: ${{ inputs.label }}
           LIMIT: ${{ inputs.limit }}
-      - name: Keep the results
-        if: inputs.task == 'clips' || inputs.task == 'eval' || inputs.task == 'human'
+      - name: Keep the clips on the eval-clips branch
+        if: inputs.task == 'clips'
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"
-          git add eval
+          rm -rf /tmp/clips && mkdir -p /tmp/clips && cp -r eval/clips/. /tmp/clips/
+          for i in 1 2 3 4 5 6 7 8; do
+            rm -rf /tmp/w && git worktree prune
+            if git fetch -q --depth 1 origin eval-clips; then git worktree add -q /tmp/w FETCH_HEAD; else git worktree add -q --detach /tmp/w && (cd /tmp/w && git checkout -q --orphan tmp && git rm -rqf . ); fi
+            mkdir -p /tmp/w/eval/clips && cp -r /tmp/clips/. /tmp/w/eval/clips/
+            (cd /tmp/w && git add eval/clips && (git diff --cached --quiet || git commit -qm "Frozen clips: ${{ inputs.set }}") && git push -q origin HEAD:refs/heads/eval-clips) && break
+            sleep $((RANDOM % 10 + 5))
+          done
+      - name: Keep the results
+        if: inputs.task == 'eval' || inputs.task == 'human'
+        run: |
+          git config user.name "DrApkFile"
+          git config user.email "DrApkFile@users.noreply.github.com"
+          git add eval/runs
           git diff --cached --quiet || git commit -m "Eval: ${{ inputs.task }} ${{ inputs.set }} ${{ inputs.label }}"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 10 + 5)); done
