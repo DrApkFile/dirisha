@@ -151,3 +151,4 @@ footer { margin-top: 18px; color: var(--muted); font-size: 13px; text-align: cen
 .menu-grid button { text-align: left; }
 .ask .row-btns { flex-wrap: wrap; }
 .heard .other { margin: 6px 0 0; font-size: 13px; color: #92400e; }
+.caption.old { opacity: .6; text-decoration: line-through; text-decoration-thickness: 1px; }

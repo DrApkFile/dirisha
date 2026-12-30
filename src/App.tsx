@@ -82,6 +82,8 @@ export function App() {
   const [callState, setCallState] = useState("off");
   const [replyText, setReplyText] = useState("");
   const [lastSigned, setLastSigned] = useState<string | null>(null);
+  // True once the ticket changes after the last read-back, so the old read-back is never mistaken for the current order.
+  const [signedIsOld, setSignedIsOld] = useState(false);
   const [fixing, setFixing] = useState<string | null>(null);
   const [fixText, setFixText] = useState("");
   const [note, setNote] = useState<string | null>(null);
@@ -111,6 +113,7 @@ export function App() {
   /** The avatar signs to the driver: over the live call when there is one, otherwise as a generated video. */
   const sign = useCallback(async (text: string) => {
     setLastSigned(text);
+    setSignedIsOld(false);
     if (call.current) { call.current.sign(text); return; }
     setBusy("signing");
     try {
@@ -305,7 +308,7 @@ export function App() {
               <video ref={avatarVideo} playsInline aria-label="The window signing back" />
               {!lastSigned && <div className="placeholder">The window's answers are signed here</div>}
               <span className="chip">{busy === "signing" ? "Signing back…" : "The window signs back"}</span>
-              {lastSigned && <p className="caption soft">{lastSigned}</p>}
+              {lastSigned && <p className={signedIsOld ? "caption soft old" : "caption soft"}>{signedIsOld ? `Before the change: ${lastSigned}` : lastSigned}</p>}
             </figure>
           </div>
 
@@ -404,7 +407,7 @@ export function App() {
               <p>The order was signed back. Did the driver sign yes?</p>
               <div className="row-btns">
                 <button className="primary" onClick={() => setStep("confirmed")}>Driver signed yes</button>
-                <button onClick={() => { setEditing(true); setStep(order?.complete ? "heard" : "asking"); }}>Driver wants a change</button>
+                <button onClick={() => { setEditing(true); setSignedIsOld(true); setStep(order?.complete ? "heard" : "asking"); }}>Driver wants a change</button>
               </div>
             </div>
           )}
