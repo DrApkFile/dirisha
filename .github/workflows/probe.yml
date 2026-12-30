@@ -68,8 +68,15 @@ jobs:
           MODELS: ${{ inputs.models }}
           HINTS: ${{ inputs.hints }}
           LABEL: ${{ inputs.label }}
+      - run: python3 scripts/human.py
+        if: inputs.task == 'human'
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+          MODELS: ${{ inputs.models }}
+          LABEL: ${{ inputs.label }}
+          LIMIT: ${{ inputs.limit }}
       - name: Keep the results
-        if: inputs.task == 'clips' || inputs.task == 'eval'
+        if: inputs.task == 'clips' || inputs.task == 'eval' || inputs.task == 'human'
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"
