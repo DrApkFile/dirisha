@@ -35,7 +35,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -114,7 +114,7 @@ jobs:
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - name: Keep the results
-        if: inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency'
+        if: always() && (inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency')
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"

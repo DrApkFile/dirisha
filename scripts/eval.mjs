@@ -63,6 +63,8 @@ for (const o of orders) {
     await Promise.all(tasks.slice(i, i + 3).map(([m, h]) => translate(data, m, hints[h]).then((r) => { row[h === "none" ? m : `${m}+${h}`] = r; })));
   }
   rows.push(row);
+  // Written after every clip, so a run that is cut off still keeps what it measured.
+  await writeFile(`eval/runs/${set}-${label}.jsonl`, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
   console.log(JSON.stringify({ id: row.id, ...Object.fromEntries(Object.entries(row).filter(([k]) => k.startsWith("iris")).map(([k, v]) => [k, v.text ?? v.status])) }));
 }
 await writeFile(`eval/runs/${set}-${label}.jsonl`, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
