@@ -59,6 +59,10 @@ jobs:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - run: node scripts/schema.mjs
         if: inputs.task == 'schema'
+      - run: node scripts/usage.mjs
+        if: inputs.task == 'usage'
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - name: Bring the frozen clips (kept on the eval-clips branch, out of main)
         if: inputs.task == 'clips' || inputs.task == 'eval'
         run: |
