@@ -5,10 +5,12 @@
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { MENU } from "../src/order/menu";
 
-const TUNING: [string, string[]][] = [
+const ALL_TUNING: [string, string[]][] = [
   ["eval/bank-orders.json", ["eval/runs/bank2-grid.jsonl", "eval/runs/bank1-grid.jsonl", "eval/runs/bank2-capture.jsonl", "eval/runs/bank1-capture.jsonl"]],
   ["eval/dev-orders.json", ["eval/runs/dev-grid-a.jsonl", "eval/runs/dev-grid-b.jsonl", "eval/runs/dev-capture.jsonl"]],
 ];
+// LEARN_FROM=bank learns from the vocabulary bank only, so the 40 tuning orders can pick the thresholds.
+const TUNING = process.env.LEARN_FROM === "bank" ? ALL_TUNING.filter(([o]) => o.includes("bank")) : ALL_TUNING;
 const DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 export const tokens = (s: string) =>
   s.toLowerCase().replace(/[’']/g, "").replace(/\b(\d+)\b/g, (d) => DIGITS[Number(d)] ?? d).replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);

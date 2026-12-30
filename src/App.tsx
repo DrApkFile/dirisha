@@ -35,7 +35,7 @@ interface Recorded {
 function pickReading(reads: { text: string; segments: readonly Segment[]; confidence: number | null }[]) {
   const sel = selectTranscript(reads.map((r, i) => ({ model: String(i), text: r.text, confidence: r.confidence })));
   const chosen = reads[Number(sel.chosen.model)]!;
-  const other = reads.find((r) => r !== chosen);
+  const other = reads.find((r) => r !== chosen && r.text !== chosen.text);
   return { text: chosen.text, segments: chosen.segments, confidence: chosen.confidence, otherReading: sel.disagree ? other?.text : undefined };
 }
 
@@ -134,8 +134,9 @@ export function App() {
     await showClip(s);
     const rec = recorded?.samples[s.id];
     const recPad = recorded?.samples[`${s.id}-pad`];
+    const recSlow = recorded?.samples[`${s.id}-padslow`];
     if (rec?.status === "completed" && rec.text) {
-      const reads = [rec, recPad].filter((r): r is NonNullable<typeof r> => r?.status === "completed" && r.text !== null);
+      const reads = [rec, recPad, recSlow].filter((r): r is NonNullable<typeof r> => r?.status === "completed" && r.text !== null);
       const pick = pickReading(reads.map((r) => ({ text: r.text!, segments: r.segments, confidence: r.confidence })));
       take({ ...pick, ms: Math.max(...reads.map((r) => r.wall_ms)), source: "recorded", recordedAt: recorded!.recorded_at });
       return;
@@ -148,9 +149,9 @@ export function App() {
     await showClip(s);
     const t0 = performance.now();
     try {
-      // Read the clip twice at once: as filmed, and with half a second of still lead-in (IRIS 5 skips the
-      // first moments of a clip, so a sign that starts on the first frame can be lost).
-      const files = [s.file, s.file.replace(/\.mp4$/, "-pad.mp4")];
+      // Read the clip three ways at once: as filmed, with half a second of still lead-in, and slowed to 0.75x
+      // with the lead-in. IRIS 5 skips the first moments of a clip, so a sign on the first frame can be lost.
+      const files = [s.file, s.file.replace(/\.mp4$/, "-pad.mp4"), s.file.replace(/\.mp4$/, "-padslow.mp4")];
       const reads = await Promise.all(files.map(async (f) => translateClip(await (await fetch(f)).blob())));
       const done = reads.filter((t) => t.status === "completed" && t.text !== null);
       if (done.length === 0) throw new Error(reads[0]?.error?.message ?? `Sign-Speak: ${reads[0]?.status}`);
@@ -346,7 +347,7 @@ export function App() {
               </div>
               <p className="said">“{heard.text}”</p>
               {heard.otherReading && (
-                <p className="other">The second reading differed: “{heard.otherReading}”. The read-back will check this order with the driver.</p>
+                <p className="other">Another reading differed: “{heard.otherReading}”. The read-back will check this order with the driver.</p>
               )}
               {heard.source === "recorded" && sample && (
                 <button className="link" disabled={busy !== null} onClick={() => void runLive(sample)}>

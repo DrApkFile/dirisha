@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { parseOrder } from "../src/order/parse";
 import { parseOrder as parseDec28 } from "./baseline/parse-dec28";
 import { selectTranscript } from "../src/order/select";
+import { correctTranscript } from "../src/order/confusions";
 
 type Line = [string, number, string | null];
 interface Expected { id: string; text: string; lines: Line[]; questions: string[] }
@@ -47,6 +48,7 @@ function score(name: string, pick: (row: Record<string, unknown>) => { order: Re
 const text = (row: Record<string, unknown>, k: string) => { const r = row[k] as Result | undefined; return r && r.status === "completed" && r.text !== null ? r : null; };
 for (const k of keys) score(`${k} | Dec 28 parser`, (row) => { const r = text(row, k); return r ? { order: parseDec28(r.text!) as never } : null; });
 for (const k of keys) score(`${k} | current parser`, (row) => { const r = text(row, k); return r ? { order: parseOrder(r.text!) } : null; });
+for (const k of keys) score(`${k} | + learned mix-ups`, (row) => { const r = text(row, k); return r ? { order: parseOrder(correctTranscript(r.text!).text) } : null; });
 for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) {
   const a = keys[i]!, b = keys[j]!;
   score(`select(${a}, ${b})`, (row) => {

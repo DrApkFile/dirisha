@@ -5,10 +5,11 @@
 // Usage: npx tsx scripts/simulate.ts <orders.json> <run.jsonl...> [--model iris.5.glance] [--learned]
 import { readFileSync } from "node:fs";
 import { MENU } from "../src/order/menu";
-import { answerItem, answerQuantity, answerSize, parseOrder, type ParsedOrder } from "../src/order/parse";
+import { answerItem, answerQuantity, answerSize, type ParsedOrder } from "../src/order/parse";
 import { parseOrder as parseDec28 } from "./baseline/parse-dec28";
 import { addItem, dismissQuestion, removeLine, setQuantity, setSize } from "../src/order/edit";
 import { correctTranscript } from "../src/order/confusions";
+import { selectTranscript } from "../src/order/select";
 
 type Line = [string, number, string | null];
 interface Expected { id: string; text: string; lines: Line[]; questions: string[] }
@@ -16,12 +17,17 @@ const args = process.argv.slice(2);
 const flag = (f: string) => args.includes(f);
 const opt = (f: string, d: string) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1]! : d; };
 const model = opt("--model", "iris.5.glance");
-const files = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1]!.startsWith("--model")));
+// --reads iris.5.glance,iris.5.glance@pad reads each clip that many ways and keeps the clearest reading.
+const readKeys = opt("--reads", model).split(",");
+const files = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && (args[i - 1] === "--model" || args[i - 1] === "--reads")));
 const [ordersPath, ...runPaths] = files;
 const expected = (JSON.parse(readFileSync(ordersPath!, "utf8")) as Expected[]).filter((o) => o.questions.length === 0);
-const texts = new Map<string, string>();
+const texts = new Map<string, string>();          // first reading: what the plain baseline sees
+const allReads = new Map<string, Record<string, string>>();
 for (const p of runPaths) for (const l of readFileSync(p!, "utf8").split("\n").filter(Boolean)) {
-  const r = JSON.parse(l); const v = r[model];
+  const r = JSON.parse(l);
+  for (const k of readKeys) { const v = r[k]; if (v?.status === "completed" && v.text != null) allReads.set(r.id, { ...(allReads.get(r.id) ?? {}), [k]: v.text }); }
+  const v = r[model];
   if (v?.status === "completed" && v.text != null) texts.set(r.id, v.text);
 }
 const key = (l: { itemId: string; quantity: number; size: string | null }) => `${l.itemId}|${l.quantity}|${l.size ?? ""}`;
@@ -64,8 +70,11 @@ for (const e of expected) {
   if (raw == null) continue;
   n++;
   if (same(parseDec28(raw) as never, e)) base++;
-  const text = flag("--learned") ? correctTranscript(raw).text : raw;
-  const o = parseOrder(text);
+  const fix = (t: string) => (flag("--learned") ? correctTranscript(t).text : t);
+  const reads = allReads.get(e.id) ?? {};
+  if (readKeys.some((k) => reads[k] == null)) { n--; continue; }
+  const sel = selectTranscript(readKeys.map((k) => ({ model: k, text: fix(reads[k]!), confidence: null })));
+  const o = sel.order;
   if (same(o, e)) first++;
   const d = drive(o, e);
   if (!d.ok) { console.log("NOT FIXED", e.id); continue; }
@@ -74,7 +83,7 @@ for (const e of expected) {
   if (d.taps <= 4) within4++;
 }
 tapList.sort((a, b) => a - b);
-console.log(`${ordersPath} ${model}${flag("--learned") ? " +learned" : ""}: ${n} plain orders`);
+console.log(`${ordersPath} reads=${readKeys.join("+")}${flag("--learned") ? " +learned" : ""}: ${n} plain orders`);
 console.log(`  plain baseline (IRIS 5 text straight to a ticket, no questions): right ${base}/${n}`);
 console.log(`  Dirisha right first time: ${first}/${n}`);
 console.log(`  Dirisha right with at most 2 taps, no signing again: ${within2}/${n}; at most 4 taps: ${within4}/${n}; median taps ${tapList[Math.floor(tapList.length / 2)] ?? "-"}`);
