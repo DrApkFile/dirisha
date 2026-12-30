@@ -1,6 +1,6 @@
 """Human-signed check on How2Sign (CC BY-NC 4.0, research use, Duarte et al., CVPR 2021).
 
-Picks short test-split clips whose English mentions food or ordering words (word list fixed below,
+Picks short clips (from the Hugging Face mirror of How2Sign sentence clips) whose English names a food or drink (word list fixed below,
 chosen before any result was seen), sends each to IRIS 5, and stores the raw answers.
 Clips are used only to measure; they are never committed or shown. Never prints the key.
 """
@@ -10,33 +10,28 @@ API = "https://api.sign-speak.com/v1"
 KEY = os.environ["SIGN_SPEAK_API_KEY"].strip()
 MODELS = [m.strip() for m in os.environ.get("MODELS", "iris.5.glance").split(",") if m.strip()]
 LIMIT = int(os.environ.get("LIMIT", "40"))
-FOOD = {"burger","burgers","hamburger","cheeseburger","chicken","sandwich","sandwiches","nugget","nuggets","wrap","fries","fry","salad",
-        "coke","soda","water","coffee","milkshake","shake","ice","cream","cone","order","eat","food","drink","menu","pizza","bread",
-        "cheese","milk","sugar","egg","eggs","meat","onion","onions","tomato","tomatoes","lettuce","pickle","pickles","sauce","cup","large","small","medium"}
-CLIPS_ID = "1qTIXFsu8M55HrCiaGv7vZ7GkdB3ubjaG"   # test split, frontal RGB clips (2.2 GB)
-TEXT_ID = "1AgwBZW26kFHS4CWNMQTCMPGkBPkH3qCu"    # test split, re-aligned English
-
-def sh(*a): subprocess.run(a, check=True)
-import gdown  # noqa: E402
-os.makedirs("h2s", exist_ok=True)
-if not os.path.exists("h2s/text.csv"): gdown.download(id=TEXT_ID, output="h2s/text.csv", quiet=True)
-raw = open("h2s/text.csv", encoding="utf-8").read()
-rows = list(csv.DictReader(io.StringIO(raw), delimiter="\t"))
-print("columns", list(rows[0].keys()))
-def words(s): return re.findall(r"[a-z']+", s.lower())
+REPO = "martinctl/how2sign-asl-clips"   # How2Sign sentence clips (CC BY-NC 4.0), one train shard
+FOOD_NOUNS = {"burger","burgers","hamburger","hamburgers","cheeseburger","chicken","sandwich","sandwiches","nugget","nuggets","wrap","wraps",
+              "fries","salad","salads","coke","soda","water","coffee","milkshake","shake","shakes","cream","cone","pizza","bread","cheese",
+              "milk","sugar","egg","eggs","meat","onion","onions","tomato","tomatoes","lettuce","pickle","pickles","sauce","food","drink","eat","cup"}
+from huggingface_hub import HfApi, hf_hub_download  # noqa: E402
+import pandas as pd  # noqa: E402
+files = HfApi().list_repo_files(REPO, repo_type="dataset")
+meta_path = hf_hub_download(REPO, next(f for f in files if f.endswith("metadata.parquet")), repo_type="dataset")
+meta = pd.read_parquet(meta_path)
+print("columns", list(meta.columns), "rows", len(meta))
+by_stem = {os.path.basename(f).rsplit(".", 1)[0]: f for f in files if f.endswith(".mp4")}
+def words(s): return re.findall(r"[a-z']+", str(s).lower())
 picked = []
-for r in rows:
-    sent = r.get("SENTENCE") or r.get("sentence") or ""
-    start, end = float(r.get("START_REALIGNED") or r.get("START") or 0), float(r.get("END_REALIGNED") or r.get("END") or 0)
-    w = words(sent)
-    hits = sorted(set(w) & FOOD)
-    if len(hits) >= 2 and 2.0 <= end - start <= 10.0 and 3 <= len(w) <= 16:
-        picked.append({"name": r.get("SENTENCE_NAME"), "said": sent, "food_words": hits, "seconds": round(end - start, 2)})
+for _, r in meta.iterrows():
+    w = words(r["sentence"])
+    hits = sorted(set(w) & FOOD_NOUNS)
+    dur = float(r["duration"])
+    if hits and 2.0 <= dur <= 10.0 and 3 <= len(w) <= 16:
+        stem = next((k for k in (str(r.get("sentence_name", "")), str(r["sentence_id"])) if k in by_stem), None)
+        if stem: picked.append({"name": stem, "said": r["sentence"], "food_words": hits, "seconds": round(dur, 2)})
 picked = picked[:LIMIT]
-print("picked", len(picked), "of", len(rows))
-if not os.path.exists("h2s/clips.zip"): gdown.download(id=CLIPS_ID, output="h2s/clips.zip", quiet=True)
-z = zipfile.ZipFile("h2s/clips.zip")
-names = {os.path.basename(n).rsplit(".", 1)[0]: n for n in z.namelist() if n.endswith(".mp4")}
+print("picked", len(picked))
 
 def call(method, path, body=None):
     req = urllib.request.Request(API + path, method=method, headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json", "Idempotency-Key": str(uuid.uuid4())}, data=json.dumps(body).encode() if body else None)
@@ -46,9 +41,8 @@ def call(method, path, body=None):
 
 out = []
 for p in picked:
-    member = names.get(p["name"])
-    if not member: p["error"] = "clip not in zip"; out.append(p); continue
-    data = base64.b64encode(z.read(member)).decode()
+    local = hf_hub_download(REPO, by_stem[p["name"]], repo_type="dataset")
+    data = base64.b64encode(open(local, "rb").read()).decode()
     for m in MODELS:
         t0 = time.time(); tx = call("POST", "/sign/translations", {"model": m, "input": {"data": data, "mime_type": "video/mp4"}})
         while tx.get("status") in ("queued", "in_progress"): time.sleep(1); tx = call("GET", f"/sign/translations/{tx['id']}")

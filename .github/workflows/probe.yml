@@ -78,7 +78,7 @@ jobs:
         if: inputs.task == 'human'
         with:
           python-version: "3.12"
-      - run: pip install -q gdown
+      - run: pip install -q huggingface_hub pandas pyarrow
         if: inputs.task == 'human'
       - run: python scripts/human.py
         if: inputs.task == 'human'
