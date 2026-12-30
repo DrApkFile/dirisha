@@ -145,6 +145,7 @@ jobs:
           LLM_JOBS: ${{ inputs.only }}
           LABEL: ${{ inputs.label }}
         run: |
+          if [ "$LLM_JOBS" = "models" ]; then curl -s https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY" | jq -r '.data[] | "\(.id) ctx=\(.context_window) owner=\(.owned_by) active=\(.active)"' | sort; exit 0; fi
           npm ci --no-audit --no-fund >/dev/null
           # LLM_JOBS: "orders-file:run1+run2;..." with paths under eval/
           IFS=';' read -ra JOBS <<< "$LLM_JOBS"
