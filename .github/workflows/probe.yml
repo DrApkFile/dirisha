@@ -68,7 +68,13 @@ jobs:
           MODELS: ${{ inputs.models }}
           HINTS: ${{ inputs.hints }}
           LABEL: ${{ inputs.label }}
-      - run: python3 scripts/human.py
+      - uses: actions/setup-python@v5
+        if: inputs.task == 'human'
+        with:
+          python-version: "3.12"
+      - run: pip install -q gdown
+        if: inputs.task == 'human'
+      - run: python scripts/human.py
         if: inputs.task == 'human'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}

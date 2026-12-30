@@ -17,7 +17,6 @@ CLIPS_ID = "1qTIXFsu8M55HrCiaGv7vZ7GkdB3ubjaG"   # test split, frontal RGB clips
 TEXT_ID = "1AgwBZW26kFHS4CWNMQTCMPGkBPkH3qCu"    # test split, re-aligned English
 
 def sh(*a): subprocess.run(a, check=True)
-sh(sys.executable, "-m", "pip", "install", "-q", "gdown")
 import gdown  # noqa: E402
 os.makedirs("h2s", exist_ok=True)
 if not os.path.exists("h2s/text.csv"): gdown.download(id=TEXT_ID, output="h2s/text.csv", quiet=True)
