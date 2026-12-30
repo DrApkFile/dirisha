@@ -27,7 +27,7 @@ const rows = [...merged.values()];
 const keys = [...new Set(rows.flatMap((r) => Object.keys(r).filter((k) => k.startsWith("iris"))))].sort();
 const want = (e: Expected) => e.lines.map((l) => l.join("|")).sort().join(",") + "#" + [...e.questions].sort().join(",");
 const got = (o: { lines: readonly { itemId: string; quantity: number; size: string | null }[]; questions: readonly { kind: string }[] }) =>
-  o.lines.map((l) => `${l.itemId}|${l.quantity}|${l.size}`).sort().join(",") + "#" + o.questions.map((q) => q.kind).sort().join(",");
+  o.lines.map((l) => `${l.itemId}|${l.quantity}|${l.size ?? ""}`).sort().join(",") + "#" + o.questions.map((q) => q.kind).sort().join(",");
 
 function score(name: string, pick: (row: Record<string, unknown>) => { order: ReturnType<typeof parseOrder> } | null) {
   let exact = 0, caught = 0, silent = 0, missing = 0;
