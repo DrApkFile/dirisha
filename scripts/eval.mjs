@@ -22,6 +22,9 @@ const FILTERS = {
   slow: "setpts=PTS/0.75",
   padslow: "setpts=PTS/0.75,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
   pad25: "fps=25,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  slow60pad: "setpts=PTS/0.6,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  fast125pad: "setpts=PTS/1.25,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  zoompad: "crop=iw*0.8:ih*0.8:iw*0.1:ih*0.05,scale=iw*1.25:ih*1.25,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
 };
 function prepare(path, variant) {
   if (variant === "raw") return readFile(path);
