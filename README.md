@@ -60,25 +60,25 @@ Sign-Speak's avatar signs each order, IRIS 5 reads it back, and Dirisha's order 
 | 80 unseen orders, IRIS 5 glance | Plain way | Dirisha | Change |
 |---|---|---|---|
 | Ticket right first time | 25 (31%) | **37 (46%)** | +15 points |
-| Wrong ticket, no question asked | 16 (20%) | **4 (5%)** | 4 times fewer |
-| Plain orders right with at most 2 taps, no signing again | 16 of 64 (25%) | **49 of 64 (77%)** | +52 points |
+| Wrong ticket, no question asked | 16 (20%) | **8 (10%)** | half |
+| Plain orders right with at most 2 taps, no signing again | 16 of 64 (25%) | **50 of 64 (78%)** | +53 points |
 | Plain orders right with at most 4 taps | 16 of 64 | **64 of 64** | every order |
 
-Per avatar: the tuning avatar went 14 to 19 right (silent wrong 7 to 2), the unseen avatar 11 to 18 (silent wrong 9 to 2). In the plain way a wrong ticket means signing the whole order again; in Dirisha the driver taps the one wrong number, size or item.
+Per avatar: the tuning avatar went 14 to 19 right (wrong with no question 7 to 4), the unseen avatar 11 to 18 (9 to 4). In the plain way a wrong ticket means signing the whole order again; in Dirisha the driver taps the one wrong number, size or item. Taps are counted by `scripts/simulate.ts`, a driver who only taps the buttons Dirisha shows.
 
 Where the gain comes from (all engineering around IRIS 5, not a different model):
 
 1. **Three readings of each clip.** IRIS 5 skips the first 0.3 s of a clip, which is where the first number usually is ("two" came back as "see"). Dirisha sends the clip as filmed, with half a second of still lead-in, and slowed with a lead-in, side by side, and keeps the reading whose ticket needs the fewest questions. Because the three run at the same time, the driver waits no longer: median 18.9 s, slowest 5% 28.0 s on the 80 unseen orders, the same as one reading.
 2. **Ask, never guess.** A plural item with no number gets "How many?" with number buttons; an off-menu word gets the menu as buttons plus "Not an item".
-3. **Fix one slot.** At the read-back the driver can tap minus, plus, a size, Remove, or add a missing item, instead of signing everything again.
+3. **Fix one slot.** At the read-back the driver can tap minus, plus, a size, Remove, or add a missing item, instead of signing everything again. When the three readings made different tickets, each other reading is offered as one tap ("2 Cheeseburger, 1 large Fries").
 
-Earlier sets, same scoring (right / asked / wrong, not asked):
+Earlier sets, same scoring (right / asked / wrong, not asked). On the fresh 24 Dirisha let one more wrong ticket through than the plain way; every one of those still goes to the signed read-back:
 
 | Set | Plain way | Dirisha |
 |---|---|---|
-| Fresh 24 | 12 / 10 / 2 | 13 / 10 / 1 |
-| First test 24 | 9 / 11 / 4 | 13 / 10 / 1 |
-| Tuning 40 | 19 / 18 / 3 | 23 / 16 / 1 |
+| Fresh 24 | 12 / 10 / 2 | 13 / 8 / 3 |
+| First test 24 | 9 / 11 / 4 | 13 / 9 / 2 |
+| Tuning 40 | 19 / 18 / 3 | 23 / 14 / 3 |
 
 Tried and not kept, with numbers in `docs/DECISIONS.md`: picking between IRIS 5 models and hints (glance, view and gaze all within one order of each other), a learned table of IRIS 5's repeat mix-ups (no gain on any set), and voting per line across readings (worse than picking a whole reading).
 

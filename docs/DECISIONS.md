@@ -39,3 +39,8 @@ On the unseen avatar alone, the slowed reading on its own would have scored 19 i
 
 ## 20. Old read-back crossed out after a change (Dec 30)
 Found while testing the live site: after "Driver wants a change", the window panel still showed the earlier read-back ("Your total is $6.49") next to a ticket that now said $9.98. It now shows "Before the change:" and strikes it through until the new read-back is signed.
+
+## 21. Scoring corrected to what the site does, and other readings offered as one tap (Dec 30, 15:50 UTC)
+While re-checking the numbers we found that `compare.ts` counted a disagreement between the three readings as a question. The live site only shows the crew a note, so those orders reach the read-back with no question. Scored the way the site runs (`as the site runs it` rows), the 80 held-out orders give: right first time 25 to 37 (unchanged), wrong with no question 16 to 8 (not 4, as first written), and the earlier sets 13/8/3 (fresh), 13/9/2 (first test), 23/14/3 (tuning). The README now uses these.
+We tested turning every disagreement into a question: wrong-with-no-question falls to 4, but right first time falls to 18 of 80, below the plain way, so we did not do it. Instead the fix panel offers each other reading's ticket as one tap. With a driver who only taps what Dirisha shows (`simulate.ts --swap`), right within 2 taps goes from 49 to 50 of 64 on the held-out orders (and +1 on the tuning set). The simulator now uses the same tie-break as the site (IRIS 5 confidence last); a tie-break on agreement between readings was tried and was one order worse on every set.
+Sample 1 on the site now shows this case: two readings say cheeseburgers, the chosen one says burgers, and the driver taps the right one.

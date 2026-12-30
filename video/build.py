@@ -6,7 +6,7 @@ VO = "video/VOICEOVER.md"
 data = json.load(open(f"{V}/marks.json"))
 t0, marks, frames = data["t0"], data["marks"], data["frames"]
 paras = [p.strip() for p in open(VO).read().split("\n\n") if p.strip()]
-names = ["hook", "problem", "sample1", "ticket", "confirm", "sample2", "tap", "sample3", "reply", "numbers"]
+names = ["hook", "problem", "sample1", "ticket", "swap", "confirm", "sample2", "tap", "sample3", "reply", "numbers"]
 assert len(paras) == len(names), (len(paras), len(names))
 WPS = 2.45
 def run(*a): subprocess.run(a, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)

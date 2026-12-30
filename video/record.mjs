@@ -33,12 +33,22 @@ mark("sample1");             // a clean order
 await page.locator("button.sample").nth(0).click();
 await page.waitForSelector(".said", { timeout: 60000 });
 await pause(3500);
-mark("ticket");
+mark("ticket");              // three readings, one note, then the read-back
 await page.getByRole("button", { name: "Sign the order back" }).click();
-await page.waitForFunction(() => !document.querySelector(".chip")?.parentElement?.parentElement?.textContent?.includes("Signing back…"), null, { timeout: 90000 }).catch(() => undefined);
 await page.waitForSelector("text=Did the driver sign yes?", { timeout: 90000 });
-await pause(6000);
+await pause(4000);
+mark("swap");                // the driver says it's wrong: the other reading is one tap
+await page.getByRole("button", { name: "Driver wants a change" }).click();
+await page.waitForSelector(".fixpanel .readings button", { timeout: 30000 });
+await scroll(".fixpanel", "center");
+await pause(2500);
+await page.locator(".fixpanel .readings button").first().click();
+await pause(3000);
+await scroll(".app", "start");
 mark("confirm");
+await page.getByRole("button", { name: "Sign the order back" }).click();
+await page.waitForSelector("text=Did the driver sign yes?", { timeout: 90000 });
+await pause(4000);
 await page.getByRole("button", { name: "Driver signed yes" }).click();
 await pause(1200);
 await page.getByRole("button", { name: "Send to kitchen" }).click();
@@ -49,8 +59,6 @@ await page.waitForSelector(".ask", { timeout: 60000 });
 await scroll(".ask", "center");
 await pause(3500);
 mark("tap");
-await page.getByRole("button", { name: "1", exact: true }).click();
-await pause(1800);
 await page.getByRole("button", { name: "Medium" }).click();
 await pause(3000);
 await scroll(".app", "start");

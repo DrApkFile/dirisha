@@ -18,6 +18,8 @@ interface Heard {
   text: string;
   /** The other reading of the same clip, when the two readings would make different tickets. */
   otherReading?: string | undefined;
+  /** Every other reading of the same clip whose ticket differs from the chosen one, offered as one tap in the fix panel. */
+  otherReadings?: readonly string[] | undefined;
   segments: readonly Segment[];
   confidence: number | null;
   ms: number | null;
@@ -36,7 +38,15 @@ function pickReading(reads: { text: string; segments: readonly Segment[]; confid
   const sel = selectTranscript(reads.map((r, i) => ({ model: String(i), text: r.text, confidence: r.confidence })));
   const chosen = reads[Number(sel.chosen.model)]!;
   const other = reads.find((r) => r !== chosen && r.text !== chosen.text);
-  return { text: chosen.text, segments: chosen.segments, confidence: chosen.confidence, otherReading: sel.disagree ? other?.text : undefined };
+  const seen = new Set([ticketSummary(sel.order)]);
+  const otherReadings = sel.disagree ? reads.map((r) => r.text).filter((t) => { const p = parseOrder(t); if (p.lines.length === 0) return false; const k = ticketSummary(p); if (seen.has(k)) return false; seen.add(k); return true; }) : [];
+  return { text: chosen.text, segments: chosen.segments, confidence: chosen.confidence, otherReading: sel.disagree ? other?.text : undefined, otherReadings };
+}
+
+/** A short, plain summary of a ticket, used to label a reading's button ("2 Cheeseburger, large Fries"). */
+function ticketSummary(o: ParsedOrder): string {
+  const lines = o.lines.map((l) => `${l.quantity} ${l.size ? `${l.size} ` : ""}${l.name}`);
+  return lines.length ? lines.join(", ") : "Nothing from the menu";
 }
 
 const QUICK_REPLIES = [
@@ -372,6 +382,14 @@ export function App() {
           {editing && order && step !== "sent" && (
             <div className="fixpanel" aria-label="Fix one thing">
               <p className="label">Fix one thing, no need to sign again</p>
+              {(heard?.otherReadings?.length ?? 0) > 0 && (
+                <div className="readings">
+                  <p className="hint">IRIS 5 read the same signing differently. Tap the one the driver meant:</p>
+                  {heard!.otherReadings!.map((t) => (
+                    <button key={t} onClick={() => apply(parseOrder(t))}>{ticketSummary(parseOrder(t))}</button>
+                  ))}
+                </div>
+              )}
               <ul>
                 {order.lines.map((l, i) => {
                   const item = MENU.find((m) => m.id === l.itemId)!;

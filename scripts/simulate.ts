@@ -5,7 +5,7 @@
 // Usage: npx tsx scripts/simulate.ts <orders.json> <run.jsonl...> [--model iris.5.glance] [--learned]
 import { readFileSync } from "node:fs";
 import { MENU } from "../src/order/menu";
-import { answerItem, answerQuantity, answerSize, type ParsedOrder } from "../src/order/parse";
+import { answerItem, answerQuantity, answerSize, parseOrder, type ParsedOrder } from "../src/order/parse";
 import { parseOrder as parseDec28 } from "./baseline/parse-dec28";
 import { addItem, dismissQuestion, removeLine, setQuantity, setSize } from "../src/order/edit";
 import { correctTranscript } from "../src/order/confusions";
@@ -24,9 +24,10 @@ const [ordersPath, ...runPaths] = files;
 const expected = (JSON.parse(readFileSync(ordersPath!, "utf8")) as Expected[]).filter((o) => o.questions.length === 0);
 const texts = new Map<string, string>();          // first reading: what the plain baseline sees
 const allReads = new Map<string, Record<string, string>>();
+const confs = new Map<string, Record<string, number | null>>();
 for (const p of runPaths) for (const l of readFileSync(p!, "utf8").split("\n").filter(Boolean)) {
   const r = JSON.parse(l);
-  for (const k of readKeys) { const v = r[k]; if (v?.status === "completed" && v.text != null) allReads.set(r.id, { ...(allReads.get(r.id) ?? {}), [k]: v.text }); }
+  for (const k of readKeys) { const v = r[k]; if (v?.status === "completed" && v.text != null) { allReads.set(r.id, { ...(allReads.get(r.id) ?? {}), [k]: v.text }); confs.set(r.id, { ...(confs.get(r.id) ?? {}), [k]: v.confidence ?? null }); } }
   const v = r[model];
   if (v?.status === "completed" && v.text != null) texts.set(r.id, v.text);
 }
@@ -73,10 +74,19 @@ for (const e of expected) {
   const fix = (t: string) => (flag("--learned") ? correctTranscript(t).text : t);
   const reads = allReads.get(e.id) ?? {};
   if (readKeys.some((k) => reads[k] == null)) { n--; continue; }
-  const sel = selectTranscript(readKeys.map((k) => ({ model: k, text: fix(reads[k]!), confidence: null })));
+  // Same pick as the live site, which passes IRIS 5's confidence as the last tie-break.
+  const sel = selectTranscript(readKeys.map((k) => ({ model: k, text: fix(reads[k]!), confidence: confs.get(e.id)?.[k] ?? null })));
   const o = sel.order;
   if (same(o, e)) first++;
-  const d = drive(o, e);
+  let d = drive(o, e);
+  // --swap: when the readings disagree, the fix panel offers each other reading's ticket as one tap.
+  if (flag("--swap") && sel.disagree) {
+    for (const k of readKeys) {
+      const other = parseOrder(fix(reads[k]!));
+      const d2 = drive(other, e);
+      if (d2.ok && d2.taps + 1 < d.taps) d = { taps: d2.taps + 1, ok: true };
+    }
+  }
   if (!d.ok) { console.log("NOT FIXED", e.id); continue; }
   tapList.push(d.taps);
   if (d.taps <= 2) within2++;

@@ -70,4 +70,10 @@ for (const ks of sets) {
     const s = selectTranscript(rs.map((r, i) => ({ model: ks[i]!, text: r!.text!, confidence: r!.confidence })));
     return { order: s.disagree ? { ...s.order, complete: false } : s.order };
   });
+  // What the live site does: a disagreement is only a note to the crew, not a question, so it is scored as no question.
+  score(`as the site runs it: select(${ks.join(", ")})`, (row) => {
+    const rs = ks.map((k) => text(row, k));
+    if (rs.some((r) => !r)) return null;
+    return { order: selectTranscript(rs.map((r, i) => ({ model: ks[i]!, text: r!.text!, confidence: r!.confidence }))).order };
+  });
 }
