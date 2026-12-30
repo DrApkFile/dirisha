@@ -105,12 +105,16 @@ jobs:
             (cd /tmp/w && git add eval/clips && (git diff --cached --quiet || git commit -qm "Frozen clips: ${{ inputs.set }}") && git push -q origin HEAD:refs/heads/eval-clips) && break
             sleep $((RANDOM % 10 + 5))
           done
+      - run: node scripts/latency.mjs
+        if: inputs.task == 'latency'
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - run: node scripts/record-samples.mjs
         if: inputs.task == 'record'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - name: Keep the results
-        if: inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record'
+        if: inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency'
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"
