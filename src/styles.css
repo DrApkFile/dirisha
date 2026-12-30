@@ -38,6 +38,7 @@ input { font: inherit; border: 1px solid var(--line); border-radius: 10px; paddi
 .flow li.now { border-color: var(--blue); color: var(--ink); box-shadow: 0 0 0 3px var(--blue-soft); }
 .flow li.now .dot { background: var(--blue); color: #fff; }
 
+.flow-now { display: none; }
 .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: start; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
@@ -132,7 +133,7 @@ footer { margin-top: 18px; color: var(--muted); font-size: 13px; text-align: cen
   .flow { grid-template-columns: repeat(6, 1fr); gap: 4px; }
   .flow li { justify-content: center; padding: 6px 2px; }
   .flow li .step-label { display: none; }
-  .flow li.now .step-label { display: none; }
+  .flow-now { display: block; margin: -6px 0 10px; font-size: 13px; font-weight: 600; color: var(--ink-2); text-align: center; }
   .powered { display: none; }
   .actions { grid-template-columns: 1fr; }
   .said { font-size: 19px; }

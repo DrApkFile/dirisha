@@ -242,6 +242,7 @@ export function App() {
           </li>
         ))}
       </ol>
+      <p className="flow-now">Step {Math.min(current + 1, STEPS.length)} of {STEPS.length}: {current >= STEPS.length ? "Sent to the kitchen" : STEPS[current]!.label}</p>
 
       <main className="grid">
         <section className="card lane" aria-label="Order point (what the driver sees)">
