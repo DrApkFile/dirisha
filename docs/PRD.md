@@ -198,6 +198,8 @@ Version pins: no SDK (the 0.7.3 React SDK speaks the legacy API). We call v1 dir
 
 ## 9. Frontend
 
+**Redesign (Dec 30, Kene's ask).** The Dec 28 screens were a dark, plain two-panel layout. The redesign follows the visual family of Sign-Speak's own web app (light background, white cards with soft shadows, rounded corners, a single strong blue, numbered tiles, pill labels) without using its logo or name as branding. Additions: a six-step order flow bar (Driver signs → IRIS 5 reads → Ticket checked → Signed back → Driver confirms → Kitchen); sample orders as cards that say what a judge should expect; captions laid over both videos; question cards with tap answers (size buttons, suggested items) so a question can be settled without signing again; a crew ticket styled like a POS screen with quantity badges, size and modifier tags, pending lines in amber, and a status pill; an explicit "Driver signed yes" step before Send to kitchen. Before and after screenshots are kept in `docs/screens/`.
+
 - **Layout:** two panes. Left, the lane screen (what the driver sees): camera, interim text, avatar, ticket, question buttons, Confirm. Right, the crew screen: ticket with edit controls, quick replies, free-text reply, feedback status. On a phone the panes stack with a switch at the top.
 - **Type:** system UI font, ticket lines at 28 px, questions at 32 px, minimum contrast 7:1.
 - **Colour:** off-white background, near-black text, one accent (deep green) for confirm, one warning (amber) for questions. No gradients.
