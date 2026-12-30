@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "auth | contract | loopback | samples"
+        description: "auth | contract | loopback | samples | schema | eval"
         required: true
         default: auth
       limit:
@@ -41,3 +41,5 @@ jobs:
         if: inputs.task == 'samples'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+      - run: node scripts/schema.mjs
+        if: inputs.task == 'schema'
