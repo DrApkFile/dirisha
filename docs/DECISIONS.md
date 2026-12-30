@@ -31,3 +31,11 @@ Tried and not kept: three IRIS 5 models voting (they make the same mistakes: no 
 
 ## 18. One-slot repair at the read-back (Dec 30)
 "Driver wants a change" now opens a panel where the driver fixes one thing by tapping: a number, a size, a missing item from the menu, or an extra line. Unknown words get the menu as buttons. Measured with a simulated honest driver who only taps the buttons Dirisha shows (scripts/simulate.ts).
+
+## 19. Final held-out result against the plain way (Dec 30, 15:10 UTC)
+40 new orders (eval/fresh2-orders.json) were written before any learning, signed by two avatars (v2-subject-2, and v2-subject-3, which was never used for tuning), and scored once with the frozen build from decision 17. The plain way is IRIS 5's text read once, as filmed, straight into the Dec 28 order code.
+Right first time: 25 of 80 to 37 of 80 (+15 points). Wrong and not asked: 16 to 4. Plain orders right with at most 2 taps and no signing again (scripts/simulate.ts): 16 of 64 to 49 of 64; with at most 4 taps: 64 of 64. Waiting time is unchanged (median 18.9 s), because the three readings run side by side and the as-filmed one is the slowest.
+On the unseen avatar alone, the slowed reading on its own would have scored 19 instead of 18; we did not switch to it, because that choice would be made after looking.
+
+## 20. Old read-back crossed out after a change (Dec 30)
+Found while testing the live site: after "Driver wants a change", the window panel still showed the earlier read-back ("Your total is $6.49") next to a ticket that now said $9.98. It now shows "Before the change:" and strikes it through until the new read-back is signed.
