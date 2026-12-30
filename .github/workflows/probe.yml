@@ -22,6 +22,10 @@ on:
         description: "orders file set name, if different from set"
         required: false
         default: ""
+      variants:
+        description: "clip capture variants for eval: raw,pad,slow,padslow"
+        required: false
+        default: "raw"
       label:
         description: "Run label for eval"
         required: false
@@ -92,6 +96,7 @@ jobs:
           ORDERS: ${{ inputs.orders }}
           MODELS: ${{ inputs.models }}
           HINTS: ${{ inputs.hints }}
+          VARIANTS: ${{ inputs.variants }}
           LABEL: ${{ inputs.label }}
           ONLY: ${{ inputs.only }}
       - uses: actions/setup-python@v5

@@ -1,6 +1,7 @@
 // Run Iris 5 on the frozen clips of one eval set and keep every raw answer.
 // Writes eval/runs/<set>-<label>.jsonl: one row per clip with each model/hint result, latency and confidence.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 const API = "https://api.sign-speak.com/v1";
 const auth = { Authorization: `Bearer ${(process.env.SIGN_SPEAK_API_KEY || "").trim()}` };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -12,6 +13,22 @@ const hintKeys = (process.env.HINTS || "none").split(",").map((s) => s.trim());
 const ordersSet = process.env.ORDERS || set;
 const orders = JSON.parse(await readFile(ordersSet === "test" ? "eval/orders.json" : `eval/${ordersSet}-orders.json`, "utf8"));
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
+// How the clip is captured before IRIS 5 reads it. raw = as frozen. pad = half a second of still frames
+// before and after (a drive-thru camera is already running when the driver starts). slow = played at 0.75x.
+const variants = (process.env.VARIANTS || "raw").split(",").map((s) => s.trim()).filter(Boolean);
+const FILTERS = {
+  pad: "tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  pad1: "tpad=start_duration=1:start_mode=clone:stop_duration=1:stop_mode=clone",
+  slow: "setpts=PTS/0.75",
+  padslow: "setpts=PTS/0.75,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  pad25: "fps=25,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+};
+function prepare(path, variant) {
+  if (variant === "raw") return readFile(path);
+  const out = `/tmp/${variant}-${path.replace(/\W/g, "_")}.mp4`;
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", path, "-vf", FILTERS[variant], "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out]);
+  return readFile(out);
+}
 await mkdir("eval/runs", { recursive: true });
 
 async function getJson(url, init, tries = 6) {
@@ -55,13 +72,16 @@ async function translateOnce(data, model, hint) {
 const rows = [];
 for (const o of orders) {
   if (only && !only.has(o.id)) continue;
-  const data = (await readFile(`eval/clips/${set}/${o.id}.mp4`)).toString("base64");
   const row = { id: o.id, said: o.text };
   const tasks = [];
-  for (const m of models) for (const h of hintKeys) tasks.push([m, h]);
+  const clip = {};
+  for (const v of variants) clip[v] = (await prepare(`eval/clips/${set}/${o.id}.mp4`, v)).toString("base64");
+  for (const v of variants) for (const m of models) for (const h of hintKeys) tasks.push([m, h, v]);
   // Three at a time: nine large inline uploads at once made the API drop some.
   for (let i = 0; i < tasks.length; i += 3) {
-    await Promise.all(tasks.slice(i, i + 3).map(([m, h]) => translate(data, m, hints[h]).then((r) => { row[h === "none" ? m : `${m}+${h}`] = r; })));
+    await Promise.all(tasks.slice(i, i + 3).map(([m, h, v]) => translate(clip[v], m, hints[h]).then((r) => {
+      row[`${m}${h === "none" ? "" : `+${h}`}${v === "raw" ? "" : `@${v}`}`] = r;
+    })));
   }
   rows.push(row);
   // Written after every clip, so a run that is cut off still keeps what it measured.

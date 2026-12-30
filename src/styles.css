@@ -139,3 +139,14 @@ footer { margin-top: 18px; color: var(--muted); font-size: 13px; text-align: cen
   .said { font-size: 19px; }
 }
 .row-btns button.num { min-width: 44px; justify-content: center; }
+.fixpanel { margin-top: 14px; padding: 14px; border: 1px solid #dbe3f3; border-radius: 14px; background: #f8faff; }
+.fixpanel ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.fixpanel li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.fixpanel .name { flex: 1 1 140px; font-weight: 600; }
+.fixpanel .stepper { display: inline-flex; align-items: center; gap: 8px; }
+.fixpanel .stepper button, .fixpanel .sizes button { min-width: 36px; height: 36px; border-radius: 10px; }
+.fixpanel .sizes { display: inline-flex; gap: 6px; }
+.fixpanel .sizes button.on { background: #1e4fd8; color: #fff; border-color: #1e4fd8; }
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.menu-grid button { text-align: left; }
+.ask .row-btns { flex-wrap: wrap; }

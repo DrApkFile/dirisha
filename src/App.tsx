@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { correctTranscript } from "./order/confusions";
+import { addItem, dismissQuestion, removeLine, setQuantity, setSize } from "./order/edit";
 import { answerItem, answerQuantity, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
 import { MENU, isSized, priceOf, type Size } from "./order/menu";
 import { openLaneCall, type LaneCall } from "./realtime/laneCall";
@@ -63,6 +65,7 @@ export function App() {
   const [step, setStep] = useState<Step>("waiting");
   const [sample, setSample] = useState<Sample | null>(null);
   const [recorded, setRecorded] = useState<Recorded | null>(null);
+  const [editing, setEditing] = useState(false);
   const [interim, setInterim] = useState("");
   const [signingNow, setSigningNow] = useState(false);
   const [callState, setCallState] = useState("off");
@@ -83,11 +86,14 @@ export function App() {
   useEffect(() => () => void call.current?.hangUp(), []);
 
   const take = useCallback((h: Heard) => {
-    const parsed = parseOrder(h.text);
+    // The crew's own correction is taken as typed; IRIS 5's text first gets its known mix-ups undone.
+    const fixed = h.source === "typed" ? { text: h.text, changes: [] } : correctTranscript(h.text);
+    const parsed = parseOrder(fixed.text);
     setHeard(h);
     setOrder(parsed);
+    setEditing(false);
     setInterim("");
-    setNote(null);
+    setNote(fixed.changes.length ? `Dirisha read ${fixed.changes.map((c) => `“${c.from}” as “${c.to}”`).join(", ")} (a known IRIS 5 mix-up). The read-back checks it with the driver.` : null);
     setStep(parsed.complete ? "heard" : "asking");
   }, []);
 
@@ -167,6 +173,7 @@ export function App() {
 
   function signBack() {
     if (!order) return;
+    setEditing(false);
     void sign(readBack(order));
     if (order.complete) setStep("signed_back");
   }
@@ -181,6 +188,11 @@ export function App() {
   function tapQuantity(i: number, n: number) {
     if (!order) return;
     const next = answerQuantity(order, i, n);
+    setOrder(next);
+    setStep(next.complete ? "heard" : "asking");
+  }
+
+  function apply(next: ParsedOrder) {
     setOrder(next);
     setStep(next.complete ? "heard" : "asking");
   }
@@ -327,8 +339,41 @@ export function App() {
           {order && order.questions.length > 0 && (
             <div className="asks" aria-live="polite">
               {order.questions.map((q, i) => (
-                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onQuantity={(n) => tapQuantity(i, n)} onSign={() => void sign(askFor(q))} />
+                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onQuantity={(n) => tapQuantity(i, n)} onDismiss={() => apply(dismissQuestion(order, i))} onSign={() => void sign(askFor(q))} />
               ))}
+            </div>
+          )}
+
+          {editing && order && step !== "sent" && (
+            <div className="fixpanel" aria-label="Fix one thing">
+              <p className="label">Fix one thing, no need to sign again</p>
+              <ul>
+                {order.lines.map((l, i) => {
+                  const item = MENU.find((m) => m.id === l.itemId)!;
+                  return (
+                    <li key={`${l.itemId}-${i}`}>
+                      <span className="name">{l.name}</span>
+                      <span className="stepper">
+                        <button aria-label={`One fewer ${l.name}`} onClick={() => apply(l.quantity > 1 ? setQuantity(order, i, l.quantity - 1) : removeLine(order, i))}>−</button>
+                        <b>{l.quantity}</b>
+                        <button aria-label={`One more ${l.name}`} onClick={() => apply(setQuantity(order, i, l.quantity + 1))}>+</button>
+                      </span>
+                      {isSized(item) && (
+                        <span className="sizes">
+                          {(["small", "medium", "large"] as const).map((z) => (
+                            <button key={z} className={l.size === z ? "on" : ""} onClick={() => apply(setSize(order, i, z))}>{z[0]!.toUpperCase()}</button>
+                          ))}
+                        </span>
+                      )}
+                      <button className="ghost" aria-label={`Remove ${l.name}`} onClick={() => apply(removeLine(order, i))}>Remove</button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="label">Something missing? Tap it</p>
+              <div className="menu-grid">
+                {MENU.map((m) => <button key={m.id} onClick={() => apply(addItem(order, m.id))}>{m.name.replace(/ \(\d+\)$/, "")}</button>)}
+              </div>
             </div>
           )}
 
@@ -337,7 +382,7 @@ export function App() {
               <p>The order was signed back. Did the driver sign yes?</p>
               <div className="row-btns">
                 <button className="primary" onClick={() => setStep("confirmed")}>Driver signed yes</button>
-                <button onClick={() => setStep(order?.complete ? "heard" : "asking")}>Driver wants a change</button>
+                <button onClick={() => { setEditing(true); setStep(order?.complete ? "heard" : "asking"); }}>Driver wants a change</button>
               </div>
             </div>
           )}
@@ -461,7 +506,7 @@ function itemCount(o: ParsedOrder): string {
   return `${n} ${n === 1 ? "item" : "items"}`;
 }
 
-function QuestionCard({ q, onSize, onItem, onQuantity, onSign }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onQuantity: (n: number) => void; onSign: () => void }) {
+function QuestionCard({ q, onSize, onItem, onQuantity, onDismiss, onSign }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onQuantity: (n: number) => void; onDismiss: () => void; onSign: () => void }) {
   return (
     <div className="ask">
       <div className="ask-text">
@@ -475,6 +520,8 @@ function QuestionCard({ q, onSize, onItem, onQuantity, onSign }: { q: Question; 
         {q.kind === "needs_size" && (["small", "medium", "large"] as const).map((s) => <button key={s} onClick={() => onSize(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}
         {q.kind === "ambiguous_item" && q.options.map((o) => <button key={o} onClick={() => onItem(o)}>{o}</button>)}
         {q.kind === "needs_quantity" && [1, 2, 3, 4, 5, 6].map((n) => <button key={n} className="num" onClick={() => onQuantity(n)}>{n}</button>)}
+        {q.kind === "unknown_item" && MENU.map((m) => <button key={m.id} onClick={() => onItem(m.name)}>{m.name.replace(/ \(\d+\)$/, "")}</button>)}
+        {(q.kind === "unknown_item" || q.kind === "ambiguous_item") && <button className="ghost" onClick={onDismiss}>{q.kind === "unknown_item" ? "Not an item" : "None of these"}</button>}
         <button className="ghost" onClick={onSign}>Sign this question</button>
       </div>
     </div>
