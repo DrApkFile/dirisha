@@ -42,8 +42,16 @@ const STEPS: { id: Step; label: string }[] = [
   { id: "sent", label: "Kitchen" },
 ];
 
+/** The step the car is on now: steps before it show as done. "heard" means the ticket checked clean, so signing back is next. */
 function stepIndex(s: Step): number {
-  return STEPS.findIndex((x) => x.id === s);
+  switch (s) {
+    case "waiting": return 0;
+    case "asking": return 2;
+    case "heard": return 3;
+    case "signed_back": return 4;
+    case "confirmed": return 5;
+    case "sent": return STEPS.length;
+  }
 }
 
 export function App() {
@@ -328,7 +336,7 @@ export function App() {
           <div className="ticket">
             <div className="ticket-head">
               <span>Lane 1 · Ticket #{ticketNo}</span>
-              <span>{order ? `${order.lines.reduce((n, l) => n + l.quantity, 0)} items` : "—"}</span>
+              <span>{order ? itemCount(order) : "—"}</span>
             </div>
             {!order && <p className="empty">The ticket fills in as the driver signs.</p>}
             {order && (
@@ -373,7 +381,7 @@ export function App() {
             </div>
           )}
           {order && step !== "confirmed" && step !== "sent" && <p className="rule">The kitchen only gets an order the driver has seen signed back and confirmed.</p>}
-          {step === "sent" && order && <p className="ok">Ticket sent: {order.lines.reduce((n, l) => n + l.quantity, 0)} items, {formatCents(order.total)}.</p>}
+          {step === "sent" && order && <p className="ok">Ticket sent: {itemCount(order)}, {formatCents(order.total)}.</p>}
 
           {heard && heard.segments.length > 0 && (
             <div className="block">
@@ -430,6 +438,11 @@ export function App() {
       </footer>
     </div>
   );
+}
+
+function itemCount(o: ParsedOrder): string {
+  const n = o.lines.reduce((sum, l) => sum + l.quantity, 0);
+  return `${n} ${n === 1 ? "item" : "items"}`;
 }
 
 function QuestionCard({ q, onSize, onItem, onSign }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onSign: () => void }) {

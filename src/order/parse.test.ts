@@ -101,13 +101,13 @@ describe("parseOrder asks instead of guessing", () => {
 describe("readBack is what the avatar signs back", () => {
   it("repeats the order and the total, then confirms", () => {
     expect(readBack(parseOrder("two burgers and a large fries"))).toBe(
-      "You ordered 2 Burgers and one large Fries. Your total is $15.47. Is that right?",
+      "You ordered 2 burgers and one large fries. Your total is $15.47. Is that right?",
     );
   });
 
   it("asks the open question instead of confirming", () => {
     expect(readBack(parseOrder("a burger and a coke"))).toBe(
-      "You ordered one Burger. Your total is $5.99. What size cola: small, medium or large?",
+      "You ordered one burger. Your total is $5.99. What size cola: small, medium or large?",
     );
   });
 

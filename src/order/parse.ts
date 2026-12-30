@@ -303,7 +303,8 @@ export function readBack(order: ParsedOrder): string {
   }
   const parts = order.lines.map((l) => {
     const size = l.size ? `${l.size} ` : "";
-    const name = l.quantity > 1 ? `${l.quantity} ${size}${plural(l.name)}` : `one ${size}${l.name}`;
+    const item = l.name.toLowerCase().replace(/ \(\d+\)$/, "");
+    const name = l.quantity > 1 ? `${l.quantity} ${size}${plural(item)}` : `one ${size}${item}`;
     const mods = [...l.without.map((w) => `no ${w}`), ...l.extra.map((e) => `extra ${e}`)];
     return mods.length ? `${name} with ${mods.join(" and ")}` : name;
   });
