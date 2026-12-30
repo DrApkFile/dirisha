@@ -15,7 +15,7 @@ export default handler(["POST"], async (req, res) => {
   if (!data || !/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 2000))) return fail(res, 400, "invalid_parameter", "data must be a base64 video under 3 MB");
   if (!/^video\/(mp4|webm|quicktime)$/.test(mime)) return fail(res, 400, "invalid_parameter", "mimeType must be video/mp4, video/webm or video/quicktime");
   const job = await call<{ id: string; status: string }>("/sign/translations", {
-    body: { model: "iris.5.glance", input: { data, mime_type: mime }, hint: "A customer ordering food at a drive-thru" },
+    body: { model: "iris.5.glance", input: { data, mime_type: mime },  },
     idempotencyKey: crypto.randomUUID(),
   });
   res.status(202).json({ id: job.id, status: job.status });

@@ -16,3 +16,7 @@ Each line is a call Kene can reverse.
 12. Sample orders show a recorded real IRIS 5 answer instantly (labelled with its time), with "Run it live now" for a fresh call. This keeps the judge path under 30 seconds and saves API credit.
 13. The read-back uses lower-case item names ("one burger") so the avatar signs plain English.
 14. The eval runner sends three uploads at a time and retries dropped calls, after nine at once made the API drop some and hit the rate limit.
+
+## 15. Settings chosen on the tuning set, frozen before scoring the test set (Dec 30, 04:05 UTC)
+On the 40 tuning orders (eval/dev-orders.json), every model and hint landed within one order of each other: glance, view and gaze got 18 to 19 tickets right; a menu hint or a short "drive-thru order" hint never helped. So the live site uses iris.5.glance with no hint (Sign-Speak's default, and the model the live camera uses). Running two models and keeping the cleaner answer (glance + view) was the only thing that cut wrong-and-not-caught orders (3 to 2), but it doubles the API spend for one order in 40, so it stays a measured option, not the default.
+One parser rule came out of the tuning misses: a sized "milk" is a milkshake (IRIS 5 drops "shake"). Tuning set: 19 to 20 right. Nothing else generalised: the other misses are wrong numbers and words IRIS 5 never heard, which the read-back is for.

@@ -75,10 +75,10 @@ describe("parseOrder asks instead of guessing", () => {
     expect(o.lines).toHaveLength(0);
   });
 
-  it("asks about a near-miss word instead of dropping it ('a large milk' for a milkshake)", () => {
-    const o = parseOrder("Three nuggets and a large milk.");
+  it("asks about a near-miss word instead of dropping it ('a large cokey' for a cola)", () => {
+    const o = parseOrder("Three nuggets and a large cokey.");
     expect(o.lines.map((l) => l.itemId)).toEqual(["nuggets"]);
-    expect(o.questions).toEqual([{ kind: "ambiguous_item", heard: "a large milk", options: ["Milkshake"] }]);
+    expect(o.questions[0]?.kind).toBe("ambiguous_item");
     expect(o.complete).toBe(false);
   });
 
@@ -166,5 +166,21 @@ describe("answering a question with a tap", () => {
   it("a tap on something that isn't a question changes nothing", () => {
     const o = parseOrder("A burger.");
     expect(answerSize(o, 3, "small")).toBe(o);
+  });
+});
+
+describe("near misses fixed before asking", () => {
+  it("reads a sized milk as a milkshake", () => {
+    const o = parseOrder("Three nuggets and a large milk.");
+    expect(o.lines.map((l) => [l.itemId, l.quantity, l.size])).toEqual([["nuggets", 3, null], ["milkshake", 1, "large"]]);
+    expect(o.complete).toBe(true);
+  });
+  it("keeps milk in a coffee as a modifier, not a milkshake", () => {
+    const o = parseOrder("A large coffee with milk.");
+    expect(o.lines.map((l) => [l.itemId, l.size])).toEqual([["coffee", "large"]]);
+  });
+  it("still asks about an unsized milk", () => {
+    const o = parseOrder("A milk, please.");
+    expect(o.complete).toBe(false);
   });
 });

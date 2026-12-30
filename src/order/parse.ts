@@ -173,9 +173,24 @@ function readModifiers(words: readonly string[], item: MenuItem): { without: str
   return { without, extra };
 }
 
+/**
+ * The one near miss IRIS 5 makes often enough to fix before asking: a sized "milk" is a milkshake
+ * ("a large milk"). The menu sells no plain milk, and "coffee with milk" keeps its milk because of "with".
+ * Found on the tuning set only (eval/dev-orders.json); the frozen test set was not looked at.
+ * Every ticket is still signed back to the driver before the kitchen sees it.
+ */
+export function nearMisses(words: readonly string[]): string[] {
+  const sized = words.some((w) => w in SIZE_WORDS);
+  return words.map((w, i) => {
+    const prev = words[i - 1];
+    if (sized && (w === "milk" || w === "milks") && prev !== "with" && prev !== "and") return w === "milk" ? "milkshake" : "milkshakes";
+    return w;
+  });
+}
+
 /** Turns one clause into a ticket line, or a question when it can't be sure. */
 export function parseClause(clause: string): TicketLine | Question | null {
-  const words = clause.split(" ").filter((w) => w.length > 0);
+  const words = nearMisses(clause.split(" ").filter((w) => w.length > 0));
   const meaningful = words.filter((w) => !FILLER.has(w));
   if (meaningful.length === 0) return null;
 
