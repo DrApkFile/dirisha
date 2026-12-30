@@ -9,7 +9,7 @@ const res = (): Res => {
   const r: Res = { statusCode: 0, body: null, status(c) { r.statusCode = c; return r; }, json(b) { r.body = b; return r; } };
   return r;
 };
-const req = (method: string, body: unknown = {}, query: Record<string, string> = {}) => ({ method, body, query }) as never;
+const req = (method: string, body: unknown = {}, query: Record<string, string> = {}, headers: Record<string, string> = { host: "dirisha.test" }) => ({ method, body, query, headers }) as never;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -87,5 +87,23 @@ describe("server functions keep the key server-side and check their input", () =
     expect(r.statusCode).toBe(402);
     expect(JSON.stringify(r.body)).toContain("insufficient_credits");
     expect(JSON.stringify(r.body)).not.toContain("s8k_sk_test");
+  });
+
+  it("refuses calls from another website and slows down one address that calls too often", async () => {
+    const { resetGuard } = await import("../api/_lib/guard");
+    resetGuard();
+    process.env.SIGN_SPEAK_API_KEY = "s8k_sk_test";
+    const { default: gen } = await import("../api/generate");
+    const r1 = res();
+    await gen(req("POST", { text: "hi" }, {}, { host: "dirisha.test", origin: "https://evil.example" }), r1 as never);
+    expect(r1.statusCode).toBe(403);
+    globalThis.fetch = (async () => new Response(JSON.stringify({ id: "slg_1", status: "queued" }), { status: 202 })) as typeof fetch;
+    let last = 0;
+    for (let i = 0; i < 31; i++) {
+      const r = res();
+      await gen(req("POST", { text: "hi" }, {}, { host: "dirisha.test", "x-forwarded-for": "9.9.9.9" }), r as never);
+      last = r.statusCode;
+    }
+    expect(last).toBe(429);
   });
 });
