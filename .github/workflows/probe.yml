@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "auth | contract | loopback | samples | schema | eval | clips | human | record | latency | video"
+        description: "auth | contract | loopback | samples | schema | eval | clips | human | record | latency | video | llm"
         required: true
         default: auth
       set:
@@ -137,6 +137,22 @@ jobs:
           if git rev-parse -q --verify FETCH_HEAD >/dev/null; then git checkout -q -B video FETCH_HEAD; else git checkout -q --orphan video && git rm -rqf .; fi
           cp /tmp/dirisha-demo.mp4 dirisha-demo.mp4
           git add dirisha-demo.mp4 && git commit -qm "Demo video draft" && git push -q origin video
+      - name: Language-model reader on recorded readings (no new IRIS 5 calls)
+        if: inputs.task == 'llm'
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LLM_MODEL: ${{ inputs.models }}
+          LLM_JOBS: ${{ inputs.only }}
+          LABEL: ${{ inputs.label }}
+        run: |
+          npm ci --no-audit --no-fund >/dev/null
+          # LLM_JOBS: "orders-file:run1+run2;..." with paths under eval/
+          IFS=';' read -ra JOBS <<< "$LLM_JOBS"
+          for j in "${JOBS[@]}"; do
+            o="${j%%:*}"; r="${j#*:}"; set="$(basename "$o" -orders.json)"; [ "$o" = "orders.json" ] && set="test"
+            runs=""; IFS='+' read -ra RS <<< "$r"; for x in "${RS[@]}"; do runs="$runs eval/runs/$x.jsonl"; done
+            npx tsx scripts/llm-eval.ts "eval/$o" "eval/runs/${set}-llm-${LABEL}.jsonl" $runs
+          done
       - name: Keep the clips on the eval-clips branch
         if: inputs.task == 'clips'
         run: |
@@ -163,7 +179,7 @@ jobs:
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
       - name: Keep the results
-        if: always() && (inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency')
+        if: always() && (inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency' || inputs.task == 'llm')
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"

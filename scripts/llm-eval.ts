@@ -1,0 +1,31 @@
+// Runs the language-model reader on readings already recorded from IRIS 5 (no new IRIS 5 calls) and saves its answers.
+// Usage (in Actions, with GROQ_API_KEY): npx tsx scripts/llm-eval.ts <orders.json> <out.jsonl> <run.jsonl...>
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readWithGroq, GROQ_MODEL } from "../src/order/reader";
+const key = (process.env.GROQ_API_KEY ?? "").trim();
+if (!key) throw new Error("GROQ_API_KEY is not set");
+const model = process.env.LLM_MODEL && !process.env.LLM_MODEL.startsWith("iris") ? process.env.LLM_MODEL : GROQ_MODEL;
+const KEYS = (process.env.READ_KEYS || "iris.5.glance,iris.5.glance@pad,iris.5.glance@padslow").split(",");
+const [ordersPath, outPath, ...runs] = process.argv.slice(2);
+const orders = JSON.parse(readFileSync(ordersPath!, "utf8")) as { id: string }[];
+const rows = new Map<string, Record<string, any>>();
+for (const f of runs) for (const l of readFileSync(f!, "utf8").split("\n").filter(Boolean)) { const r = JSON.parse(l); rows.set(r.id, { ...(rows.get(r.id) ?? {}), ...r }); }
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const out: string[] = [];
+for (const o of orders) {
+  const row = rows.get(o.id);
+  const readings = KEYS.map((k) => row?.[k]).filter((r) => r?.status === "completed" && typeof r.text === "string").map((r) => r.text as string);
+  if (readings.length < KEYS.length) { console.log("skip", o.id); continue; }
+  let ans = null, err: string | null = null; const t0 = Date.now();
+  for (let a = 0; a < 6; a++) {
+    try { ans = await readWithGroq(readings, key, model); err = null; break; }
+    catch (e: any) { err = String(e.message).slice(0, 200); if (e.status === 429 || e.status >= 500) { await sleep(((e.retryAfter || 0) * 1000) || 4000 * (a + 1)); continue; } break; }
+  }
+  const rec = { id: o.id, model, readings, answer: ans, error: err, wall_ms: Date.now() - t0 };
+  out.push(JSON.stringify(rec));
+  console.log(JSON.stringify({ id: o.id, order: ans?.sentence, unclear: ans?.unclear, error: err }));
+  await sleep(2200);
+}
+mkdirSync("eval/runs", { recursive: true });
+writeFileSync(outPath!, out.join("\n") + "\n");
+console.log("wrote", out.length, "answers to", outPath);
