@@ -1,0 +1,51 @@
+{
+  "model": "iris.5.glance",
+  "recorded_at": "2026-12-30T03:05:26.855Z",
+  "samples": {
+    "s1": {
+      "status": "completed",
+      "text": "I want two cheeseburgers and a large fries.",
+      "confidence": 0.9993835391327934,
+      "segments": [
+        {
+          "id": "seg_1da306cf1f7b4f4283f7cef719572ef8",
+          "start": 0.3,
+          "end": 2.933,
+          "text": "I want two cheeseburgers and a large fries."
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 13253
+    },
+    "s2": {
+      "status": "completed",
+      "text": "For burgers with no onions, and always Coke.",
+      "confidence": 0.9985042656408748,
+      "segments": [
+        {
+          "id": "seg_c2b953de60f24e7990edea16376128d4",
+          "start": 0.3,
+          "end": 2.8,
+          "text": "For burgers with no onions, and always Coke."
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 12779
+    },
+    "s3": {
+      "status": "completed",
+      "text": "Can I get chicken sandwiches and vegetables?",
+      "confidence": 0.9938745035836244,
+      "segments": [
+        {
+          "id": "seg_f7a30e8bb2a5484cabeb6234ba8c0e1b",
+          "start": 0.3,
+          "end": 2.267,
+          "text": "Can I get chicken sandwiches and vegetables?"
+        }
+      ],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 11247
+    }
+  }
+}

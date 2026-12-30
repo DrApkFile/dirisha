@@ -238,7 +238,7 @@ export function App() {
         {STEPS.map((s, i) => (
           <li key={s.id} className={i < current ? "done" : i === current ? "now" : ""}>
             <span className="dot">{i < current ? "✓" : i + 1}</span>
-            {s.label}
+            <span className="step-label">{s.label}</span>
           </li>
         ))}
       </ol>
@@ -252,11 +252,13 @@ export function App() {
           <div className="screens">
             <figure className="screen">
               <video ref={driverVideo} playsInline muted loop={mode === "sample"} aria-label="Signer" />
+              {mode === "sample" && !sample && <div className="placeholder">Press a sample order to play a signed order here</div>}
               <span className="chip">{mode === "sample" ? "Signed by Sign-Speak's avatar" : signingNow ? "● Signing" : callState === "off" || callState === "ended" ? "Camera off" : "Camera on"}</span>
               {(interim || heard) && <p className="caption">{interim || heard?.text}</p>}
             </figure>
             <figure className="screen">
               <video ref={avatarVideo} playsInline aria-label="The window signing back" />
+              {!lastSigned && <div className="placeholder">The window's answers are signed here</div>}
               <span className="chip">{busy === "signing" ? "Signing back…" : "The window signs back"}</span>
               {lastSigned && <p className="caption soft">{lastSigned}</p>}
             </figure>

@@ -47,6 +47,7 @@ input { font: inherit; border: 1px solid var(--line); border-radius: 10px; paddi
 .screens { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .screen { position: relative; margin: 0; border-radius: 14px; overflow: hidden; background: #0b1224; aspect-ratio: 4 / 3; }
 .screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.placeholder { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #9fb0cf; font-size: 14px; }
 .chip { position: absolute; top: 10px; left: 10px; background: rgba(15, 23, 42, .72); color: #fff; font-size: 12px; padding: 5px 9px; border-radius: 999px; backdrop-filter: blur(4px); }
 .caption { position: absolute; left: 10px; right: 10px; bottom: 10px; margin: 0; background: rgba(15, 23, 42, .78); color: #fff; padding: 8px 10px; border-radius: 10px; font-size: 15px; line-height: 1.35; }
 .caption.soft { background: rgba(30, 79, 216, .85); }
@@ -124,8 +125,14 @@ footer { margin-top: 18px; color: var(--muted); font-size: 13px; text-align: cen
 }
 @media (max-width: 560px) {
   .app { padding: 10px; }
-  .screens { grid-template-columns: 1fr; }
-  .flow { grid-template-columns: repeat(2, 1fr); }
+  .screens { gap: 8px; }
+  .chip { font-size: 11px; top: 6px; left: 6px; padding: 3px 7px; }
+  .caption { font-size: 12.5px; left: 6px; right: 6px; bottom: 6px; padding: 6px 8px; }
+  .placeholder { font-size: 12px; padding: 10px; }
+  .flow { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .flow li { justify-content: center; padding: 6px 2px; }
+  .flow li .step-label { display: none; }
+  .flow li.now .step-label { display: none; }
   .powered { display: none; }
   .actions { grid-template-columns: 1fr; }
   .said { font-size: 19px; }
