@@ -16,4 +16,4 @@ This one asks for something we don't sell. Again, no guessing. Dirisha asks, and
 
 The crew never has to sign. They tap a reply, and it comes back to the driver in sign, on the same screen.
 
-We test every change on the same twenty-four signed orders, and keep every run. The read-back is there because IRIS 5 still misses numbers, so the driver always gets the last word.
+We tested on twenty-four fresh orders that nobody tuned on. Ten were exactly right, thirteen got a question, and only one wrong ticket reached the read-back without one. That's why the read-back is there: the driver always gets the last word.

@@ -51,21 +51,36 @@ crew reply ──slg.render──▶ Sign-Speak avatar ──WebRTC──▶ scr
 
 ## Results
 
-Loopback test: Sign-Speak's avatar signs 24 orders (19 plain, 5 that should make Dirisha ask a question), IRIS 5 reads each one back, and the parser makes the ticket. Scored by `scripts/score.ts` against `eval/orders.json`. Raw runs are kept in `eval/runs/`.
+Sign-Speak's avatar signs each order, IRIS 5 reads it back, and Dirisha's order code makes the ticket. Every order is scored three ways: **right** (ticket exactly right, nothing asked), **asked** (something was wrong or unclear and Dirisha asked the driver), **wrong, not asked** (a wrong ticket went to the read-back without a question). The read-back then shows the driver every item and number before the kitchen gets anything. All raw runs are in `eval/runs/`; `scripts/compare.ts` and `scripts/score.ts` produce every number below and agree with each other.
 
-| Run (Dec 28, iris.5.glance) | Ticket exactly right | Wrong, but Dirisha asked the driver | Wrong and not caught by the parser |
-|---|---|---|---|
-| Run A | 9 | 11 | 4 |
-| Run B, no hint | 6 | 14 | 4 |
-| Run B, with a menu hint | 7 | 14 | 3 |
+How we kept ourselves honest: settings were chosen on 40 tuning orders only. One rule ("how many?") came after looking at the first test set, so we wrote 24 fresh orders before making their clips and scored the final build on those.
+
+| Set (IRIS 5 glance, no hint) | Build | Right | Asked | Wrong, not asked |
+|---|---|---|---|---|
+| Fresh 24 (never seen before the final build) | Dec 28 | 12 | 10 | 2 |
+| Fresh 24 (never seen before the final build) | Final | 10 | 13 | **1** |
+| First test 24 (rule added after looking) | Dec 28 | 9 | 11 | 4 |
+| First test 24 (rule added after looking) | Final | 9 | 12 | 3 |
+| Tuning 40 | Final | 19 | 18 | 3 |
 
 What we learned:
 
-- **Numbers and drink sizes are the hard part.** "Four burgers" came back as "five", "two cones" as "cones", "medium" as "a cup of". Item names mostly survive; "milkshake" often comes back as "milk" and "coke" once as "fry".
-- **A menu hint barely helps.** Giving IRIS 5 the menu as its `hint` turned one more order right.
-- **So the window always signs the order back.** Every "not caught by the parser" case above is a wrong number or one swapped item. The read-back shows the driver "You ordered five burgers", and the kitchen only gets the ticket after that read-back. Dirisha's crew screen won't send a ticket before it.
+- **IRIS 5 gets food words mostly right and numbers often wrong.** "Two" comes back as "see" or disappears; a single burger comes back as "burgers". No model or hint fixed that: glance, view and gaze, with or without a menu hint, all landed within one order of each other on the tuning set.
+- **So Dirisha asks instead of guessing.** A plural item with no number ("chicken nuggets") now gets "How many?" with number buttons. On the fresh orders that halved the wrong tickets that reached the read-back with no question (2 to 1), at the cost of two orders that were right by luck now getting a question.
+- **Confidence can't be trusted.** IRIS 5 gives one confidence per clip, around 0.99 even for "I want Tuesday" when the driver signed a milkshake, so Dirisha never uses it to skip a question.
+- **The order code is not the bottleneck.** Given the exact sentence, it makes all 24 fresh, 24 test and 40 tuning tickets right.
 
-Read these numbers as a rough guide: the avatar's signing is not a person's, and run-to-run changes in the avatar's clips moved the score by 3 orders. The parser itself gets all 24 tickets right when given the exact sentence (`src/order/eval-orders.test.ts`).
+Human signing: [HUMAN]
+
+Speed (measured Dec 30, `eval/runs/latency-2026-12-30.json` and the fresh run):
+
+| Step | Median | Slowest 5% |
+|---|---|---|
+| Read a signed order clip (upload, queue, IRIS 5) | 16.8 s | 22.6 s |
+| Sign a reply with the avatar (6 to 8 words) | 3.4 s | 5.3 s |
+| Mint a live-camera session secret | 34 ms | 229 ms |
+
+The clip path is the slow one, which is why the sample orders on the site show a recorded answer at once and offer "Run it live now". The live camera uses Sign-Speak's real-time stream instead.
 
 ## Run it yourself
 
