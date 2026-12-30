@@ -26,7 +26,7 @@ const FILTERS = {
 function prepare(path, variant) {
   if (variant === "raw") return readFile(path);
   const out = `/tmp/${variant}-${path.replace(/\W/g, "_")}.mp4`;
-  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", path, "-vf", FILTERS[variant], "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out]);
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", path, "-vf", `${FILTERS[variant]},scale=trunc(iw/2)*2:trunc(ih/2)*2`, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out]);
   return readFile(out);
 }
 await mkdir("eval/runs", { recursive: true });

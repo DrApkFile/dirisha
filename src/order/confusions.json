@@ -1,1 +1,95 @@
-{"learned_from":[],"rules":[]}
+{
+ "learned_from": [
+  "eval/bank-orders.json",
+  "eval/dev-orders.json"
+ ],
+ "min_orders": 2,
+ "min_precision": 0.6,
+ "transcripts": 572,
+ "rules": [
+  {
+   "heard": "by",
+   "means": "medium",
+   "orders": 2,
+   "seen": 2,
+   "precision": 1
+  },
+  {
+   "heard": "car",
+   "means": "milkshake",
+   "orders": 2,
+   "seen": 2,
+   "precision": 1
+  },
+  {
+   "heard": "cook",
+   "means": "coke",
+   "orders": 2,
+   "seen": 2,
+   "precision": 1
+  },
+  {
+   "heard": "cookie",
+   "means": "coke",
+   "orders": 2,
+   "seen": 3,
+   "precision": 0.67
+  },
+  {
+   "heard": "fee",
+   "means": "fry",
+   "orders": 2,
+   "seen": 2,
+   "precision": 1
+  },
+  {
+   "heard": "old",
+   "means": "water",
+   "orders": 2,
+   "seen": 2,
+   "precision": 1
+  },
+  {
+   "heard": "on",
+   "means": "milkshake",
+   "orders": 2,
+   "seen": 3,
+   "precision": 0.67
+  },
+  {
+   "heard": "processed",
+   "means": "wrap",
+   "orders": 2,
+   "seen": 2,
+   "precision": 1
+  },
+  {
+   "heard": "saturday",
+   "means": "milkshake",
+   "orders": 3,
+   "seen": 3,
+   "precision": 1
+  },
+  {
+   "heard": "the",
+   "means": "several",
+   "orders": 11,
+   "seen": 17,
+   "precision": 0.65
+  },
+  {
+   "heard": "vegetarian",
+   "means": "veggie",
+   "orders": 5,
+   "seen": 7,
+   "precision": 0.71
+  },
+  {
+   "heard": "your",
+   "means": "several",
+   "orders": 3,
+   "seen": 5,
+   "precision": 0.6
+  }
+ ]
+}

@@ -59,3 +59,13 @@ for (let i = 0; i < keys.length; i++) for (let j = i + 1; j < keys.length; j++) 
 }
 const lat = (k: string) => rows.map((r) => (r[k] as Result | undefined)?.wall_ms).filter((x): x is number => typeof x === "number").sort((x, y) => x - y);
 for (const k of keys) { const l = lat(k); if (l.length) console.log(`latency ${k}: p50 ${l[Math.floor(l.length * 0.5)]} ms, p95 ${l[Math.min(l.length - 1, Math.floor(l.length * 0.95))]} ms, n=${l.length}`); }
+// Reading the same clip several ways (as recorded, with a still lead-in, slowed) and keeping the clearest.
+const sets = (process.env.SELECT_SETS ?? "").split(";").map((s) => s.split(",").map((x) => x.trim()).filter(Boolean)).filter((s) => s.length > 1);
+for (const ks of sets) {
+  score(`select(${ks.join(", ")})`, (row) => {
+    const rs = ks.map((k) => text(row, k));
+    if (rs.some((r) => !r)) return null;
+    const s = selectTranscript(rs.map((r, i) => ({ model: ks[i]!, text: r!.text!, confidence: r!.confidence })));
+    return { order: s.disagree ? { ...s.order, complete: false } : s.order };
+  });
+}

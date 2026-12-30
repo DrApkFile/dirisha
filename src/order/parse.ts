@@ -195,6 +195,8 @@ export function nearMisses(words: readonly string[]): string[] {
  * Names that are plural on the menu itself ("fries", "chips") don't count as plural.
  */
 function missingCount(words: readonly string[], hit: AliasHit): boolean {
+  // "several" stands for a number IRIS 5 is known to mishear (src/order/confusions.ts): always ask.
+  if (words.includes("several")) return true;
   const hasCount = words.some((w) => /^\d+$/.test(w) || w in NUMBER_WORDS || w === "some");
   if (hasCount) return false;
   const last = words[hit.start + hit.length - 1] ?? "";

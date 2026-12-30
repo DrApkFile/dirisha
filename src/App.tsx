@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { correctTranscript } from "./order/confusions";
+import { selectTranscript } from "./order/select";
 import { addItem, dismissQuestion, removeLine, setQuantity, setSize } from "./order/edit";
 import { answerItem, answerQuantity, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
 import { MENU, isSized, priceOf, type Size } from "./order/menu";
@@ -15,6 +16,8 @@ type Step = "waiting" | "heard" | "asking" | "signed_back" | "confirmed" | "sent
 
 interface Heard {
   text: string;
+  /** The other reading of the same clip, when the two readings would make different tickets. */
+  otherReading?: string | undefined;
   segments: readonly Segment[];
   confidence: number | null;
   ms: number | null;
@@ -26,6 +29,14 @@ interface Recorded {
   model: string;
   recorded_at: string;
   samples: Record<string, { status: string; text: string | null; confidence: number | null; segments: Segment[]; wall_ms: number }>;
+}
+
+/** Keeps the reading that explains most of the order with the menu (src/order/select.ts). */
+function pickReading(reads: { text: string; segments: readonly Segment[]; confidence: number | null }[]) {
+  const sel = selectTranscript(reads.map((r, i) => ({ model: String(i), text: r.text, confidence: r.confidence })));
+  const chosen = reads[Number(sel.chosen.model)]!;
+  const other = reads.find((r) => r !== chosen);
+  return { text: chosen.text, segments: chosen.segments, confidence: chosen.confidence, otherReading: sel.disagree ? other?.text : undefined };
 }
 
 const QUICK_REPLIES = [
@@ -122,8 +133,11 @@ export function App() {
     setError(null); setSample(s); setLastSigned(null); setStep("waiting"); setOrder(null); setHeard(null);
     await showClip(s);
     const rec = recorded?.samples[s.id];
+    const recPad = recorded?.samples[`${s.id}-pad`];
     if (rec?.status === "completed" && rec.text) {
-      take({ text: rec.text, segments: rec.segments, confidence: rec.confidence, ms: rec.wall_ms, source: "recorded", recordedAt: recorded!.recorded_at });
+      const reads = [rec, recPad].filter((r): r is NonNullable<typeof r> => r?.status === "completed" && r.text !== null);
+      const pick = pickReading(reads.map((r) => ({ text: r.text!, segments: r.segments, confidence: r.confidence })));
+      take({ ...pick, ms: Math.max(...reads.map((r) => r.wall_ms)), source: "recorded", recordedAt: recorded!.recorded_at });
       return;
     }
     await runLive(s);
@@ -134,10 +148,14 @@ export function App() {
     await showClip(s);
     const t0 = performance.now();
     try {
-      const blob = await (await fetch(s.file)).blob();
-      const t = await translateClip(blob);
-      if (t.status !== "completed" || t.text === null) throw new Error(t.error?.message ?? `Sign-Speak: ${t.status}`);
-      take({ text: t.text, segments: t.segments, confidence: null, ms: Math.round(performance.now() - t0), source: "live" });
+      // Read the clip twice at once: as filmed, and with half a second of still lead-in (IRIS 5 skips the
+      // first moments of a clip, so a sign that starts on the first frame can be lost).
+      const files = [s.file, s.file.replace(/\.mp4$/, "-pad.mp4")];
+      const reads = await Promise.all(files.map(async (f) => translateClip(await (await fetch(f)).blob())));
+      const done = reads.filter((t) => t.status === "completed" && t.text !== null);
+      if (done.length === 0) throw new Error(reads[0]?.error?.message ?? `Sign-Speak: ${reads[0]?.status}`);
+      const pick = pickReading(done.map((t) => ({ text: t.text!, segments: t.segments, confidence: null })));
+      take({ ...pick, ms: Math.round(performance.now() - t0), source: "live" });
     } catch (e) {
       setError(String((e as Error).message));
     } finally {
@@ -327,6 +345,9 @@ export function App() {
                 </span>
               </div>
               <p className="said">“{heard.text}”</p>
+              {heard.otherReading && (
+                <p className="other">The second reading differed: “{heard.otherReading}”. The read-back will check this order with the driver.</p>
+              )}
               {heard.source === "recorded" && sample && (
                 <button className="link" disabled={busy !== null} onClick={() => void runLive(sample)}>
                   {busy === "reading" ? "Reading the clip with IRIS 5…" : "Run it live now"}

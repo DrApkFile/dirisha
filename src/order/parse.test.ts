@@ -224,3 +224,10 @@ describe("a 'with' clause after an item is a modifier", () => {
     expect(o.complete).toBe(true);
   });
 });
+
+describe("a number IRIS 5 is known to mishear", () => {
+  it("asks how many when 'several' stands in for the number", () => {
+    const o = parseOrder("several water.");
+    expect(o.questions[0]?.kind).toBe("needs_quantity");
+  });
+});

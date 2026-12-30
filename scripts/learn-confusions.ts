@@ -6,8 +6,8 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { MENU } from "../src/order/menu";
 
 const TUNING: [string, string[]][] = [
-  ["eval/bank-orders.json", ["eval/runs/bank2-grid.jsonl", "eval/runs/bank1-grid.jsonl"]],
-  ["eval/dev-orders.json", ["eval/runs/dev-grid-a.jsonl", "eval/runs/dev-grid-b.jsonl"]],
+  ["eval/bank-orders.json", ["eval/runs/bank2-grid.jsonl", "eval/runs/bank1-grid.jsonl", "eval/runs/bank2-capture.jsonl", "eval/runs/bank1-capture.jsonl"]],
+  ["eval/dev-orders.json", ["eval/runs/dev-grid-a.jsonl", "eval/runs/dev-grid-b.jsonl", "eval/runs/dev-capture.jsonl"]],
 ];
 const DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 export const tokens = (s: string) =>
@@ -81,6 +81,15 @@ for (const [heard, m] of subs) {
     const precision = orders / seen;
     if (orders >= MIN_ORDERS && precision >= MIN_PRECISION) rules.push({ heard, means, orders, seen, precision: Math.round(precision * 100) / 100 });
   }
+}
+// Words that stand in for some number, but not always the same one ("your" for four, five and seven):
+// they become "several", and Dirisha asks how many.
+const NUMS = new Set(DIGITS.slice(1));
+for (const [heard, m] of subs) {
+  if (inVocab(heard) || rules.some((r) => r.heard === heard)) continue;
+  const seen = new Set([...(seenIn.get(heard) ?? [])].map((k) => k.split(":").at(-1))).size;
+  const numOrders = new Set([...m].filter(([means]) => NUMS.has(means)).flatMap(([, keys]) => [...keys].map((k) => k.split(":").at(-1)))).size;
+  if (numOrders >= MIN_ORDERS && numOrders / seen >= MIN_PRECISION) rules.push({ heard, means: "several", orders: numOrders, seen, precision: Math.round((numOrders / seen) * 100) / 100 });
 }
 // One meaning per heard word: keep the best supported.
 const best = new Map<string, (typeof rules)[number]>();
