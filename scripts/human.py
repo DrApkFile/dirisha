@@ -34,10 +34,20 @@ picked = picked[:LIMIT]
 print("picked", len(picked))
 
 def call(method, path, body=None):
-    req = urllib.request.Request(API + path, method=method, headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json", "Idempotency-Key": str(uuid.uuid4())}, data=json.dumps(body).encode() if body else None)
-    try:
-        with urllib.request.urlopen(req, timeout=120) as res: return json.load(res)
-    except urllib.error.HTTPError as e: return {"status": "error", "http": e.code, "error": json.loads(e.read() or b"{}")}
+    idem = str(uuid.uuid4())
+    for attempt in range(8):
+        req = urllib.request.Request(API + path, method=method, headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json", "Idempotency-Key": idem}, data=json.dumps(body).encode() if body else None)
+        try:
+            with urllib.request.urlopen(req, timeout=120) as res: return json.load(res)
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503) and attempt < 7:
+                time.sleep(float(e.headers.get("Retry-After") or 0) or 3 * (attempt + 1)); continue
+            try: err = json.loads(e.read() or b"{}")
+            except Exception: err = {}
+            return {"status": "error", "http": e.code, "error": err}
+        except Exception as e:  # network hiccup
+            if attempt < 7: time.sleep(3 * (attempt + 1)); continue
+            return {"status": "error", "error": str(e)[:200]}
 
 out = []
 for p in picked:
@@ -45,7 +55,7 @@ for p in picked:
     data = base64.b64encode(open(local, "rb").read()).decode()
     for m in MODELS:
         t0 = time.time(); tx = call("POST", "/sign/translations", {"model": m, "input": {"data": data, "mime_type": "video/mp4"}})
-        while tx.get("status") in ("queued", "in_progress"): time.sleep(1); tx = call("GET", f"/sign/translations/{tx['id']}")
+        while tx.get("status") in ("queued", "in_progress"): time.sleep(2); tx = call("GET", f"/sign/translations/{tx['id']}")
         p[m] = {"status": tx.get("status"), "text": tx.get("text"), "confidence": tx.get("confidence"), "wall_ms": int((time.time() - t0) * 1000), "seconds": (tx.get("usage") or {}).get("input_seconds"), "error": tx.get("error")}
     out.append(p)
     print(json.dumps({"name": p["name"], "said": p["said"], **{m: (p.get(m) or {}).get("text") for m in MODELS}}))
