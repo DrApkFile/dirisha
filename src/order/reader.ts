@@ -79,14 +79,14 @@ export function ticketFrom(result: ReaderResult): ParsedOrder {
   return parseOrder([result.sentence, ...extra].filter(Boolean).join(", "));
 }
 
-export const GROQ_MODEL = "llama-3.3-70b-versatile";
+export const GROQ_MODEL = "openai/gpt-oss-120b";
 
 /** Calls Groq's chat API (OpenAI-compatible). Temperature 0, JSON answer. Throws on an HTTP error. */
 export async function readWithGroq(readings: readonly string[], key: string, model = GROQ_MODEL, signal?: AbortSignal): Promise<ReaderResult | null> {
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, temperature: 0, response_format: { type: "json_object" }, messages: buildMessages(readings), max_tokens: 200 }),
+    body: JSON.stringify({ model, temperature: 0, response_format: { type: "json_object" }, messages: buildMessages(readings), max_completion_tokens: 2000, ...(model.startsWith("openai/gpt-oss") ? { reasoning_effort: process.env.REASONING_EFFORT || "medium" } : {}) }),
     ...(signal ? { signal } : {}),
   });
   if (!res.ok) { const t = await res.text(); throw Object.assign(new Error(`groq ${res.status}: ${t.slice(0, 200)}`), { status: res.status, retryAfter: Number(res.headers.get("retry-after") ?? 0) }); }
