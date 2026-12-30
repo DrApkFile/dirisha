@@ -49,6 +49,8 @@ await page.waitForSelector(".ask", { timeout: 60000 });
 await scroll(".ask", "center");
 await pause(3500);
 mark("tap");
+await page.getByRole("button", { name: "1", exact: true }).click();
+await pause(1800);
 await page.getByRole("button", { name: "Medium" }).click();
 await pause(3000);
 await scroll(".app", "start");

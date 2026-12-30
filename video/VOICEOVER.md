@@ -8,9 +8,9 @@ Dirisha's own code turns those words into a ticket. Every item has to match the 
 
 She signs yes, and only then can the crew send it to the kitchen. A wrong number gets caught before anyone cooks.
 
-This driver asked for a coke but didn't say a size. Dirisha won't guess. It asks, in sign.
+This driver signed one burger and a coke, with no size. IRIS 5 heard "for burgers". Dirisha won't guess a number or a size. It asks, in sign.
 
-She taps medium, and the ticket is complete.
+She taps one, then medium, and the ticket is complete.
 
 This one asks for something we don't sell. Again, no guessing. Dirisha asks, and offers the closest thing on the menu.
 
