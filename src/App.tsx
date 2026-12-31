@@ -7,6 +7,7 @@ import { MENU, isSized, priceOf, type Size } from "./order/menu";
 import { openLaneCall, type LaneCall } from "./realtime/laneCall";
 import type { Segment } from "./realtime/events";
 import { QUICK_REPLIES, SAMPLES, type Sample } from "./samples";
+import { matchSpelled } from "./order/spell";
 import { prerenderedUrl, sendCorrection, signReply, translateClip, type PrerenderedReplies } from "./api";
 
 type Mode = "sample" | "live";
@@ -97,6 +98,10 @@ export function App() {
   const driverVideo = useRef<HTMLVideoElement>(null);
   const avatarVideo = useRef<HTMLVideoElement>(null);
   const prerendered = useRef<PrerenderedReplies | null>(null);
+  // Which unclear item the driver is fingerspelling on the live camera, if any.
+  const spellFor = useRef<number | null>(null);
+  const orderRef = useRef<ParsedOrder | null>(null);
+  const [spelling, setSpelling] = useState(false);
   const call = useRef<LaneCall | null>(null);
 
   useEffect(() => {
@@ -104,6 +109,7 @@ export function App() {
     fetch("/samples/replies.json").then((r) => (r.ok ? r.json() : null)).then((j) => { prerendered.current = j as PrerenderedReplies | null; }).catch(() => undefined);
   }, []);
   useEffect(() => () => void call.current?.hangUp(), []);
+  useEffect(() => { orderRef.current = order; }, [order]);
 
   const take = useCallback((h: Heard) => {
     // The crew's own correction is taken as typed; IRIS 5's text first gets its known mix-ups undone.
@@ -139,9 +145,31 @@ export function App() {
     if (v) { v.srcObject = null; v.src = s.file; v.muted = true; await v.play().catch(() => undefined); }
   }
 
+  /** A fingerspelled word: Dirisha matches IRIS 5's loose letters to one menu item, or asks again. */
+  function takeSpelled(h: Heard) {
+    const m = matchSpelled(h.text);
+    const item = m ? MENU.find((x) => x.id === m.itemId)! : null;
+    const parsed = item ? parseOrder(`one ${item.aliases[0]}`) : parseOrder(h.text.replace(/[^A-Za-z ]/g, " ") || "unclear");
+    setHeard(h); setOrder(parsed); setEditing(false); setInterim("");
+    setNote(m && item ? `Spelled “${m.heard}”: the only close match on the menu is ${item.name.replace(/ \(\d+\)$/, "")}. The read-back checks it with the driver.` : "The spelling matched nothing on the menu clearly enough, so Dirisha asks again instead of guessing.");
+    setStep(parsed.complete ? "heard" : "asking");
+  }
+
   async function playSample(s: Sample) {
     setError(null); setSample(s); setLastSigned(null); setStep("waiting"); setOrder(null); setHeard(null);
     await showClip(s);
+    if (s.spell) {
+      // Fingerspelling is read as filmed only: a still lead-in made IRIS 5 lose letters (decision 26).
+      const r = recorded?.samples[s.id];
+      if (r?.status === "completed" && r.text) { takeSpelled({ text: r.text, segments: r.segments, confidence: r.confidence, ms: r.wall_ms, source: "recorded", recordedAt: recorded!.recorded_at }); return; }
+      setBusy("reading");
+      try {
+        const t = await translateClip(await (await fetch(s.file)).blob());
+        if (t.status !== "completed" || t.text === null) throw new Error(t.error?.message ?? `Sign-Speak: ${t.status}`);
+        takeSpelled({ text: t.text, segments: t.segments, confidence: null, ms: null, source: "live" });
+      } catch (e) { setError(String((e as Error).message)); } finally { setBusy(null); }
+      return;
+    }
     const rec = recorded?.samples[s.id];
     const recPad = recorded?.samples[`${s.id}-pad`];
     const recSlow = recorded?.samples[`${s.id}-padslow`];
@@ -183,7 +211,23 @@ export function App() {
         onEvent: (e) => {
           if (e.type === "sign_activity_detection.activity") setSigningNow(e.state === "signing");
           if (e.type === "slr.transcript.delta") setInterim(e.text);
-          if (e.type === "slr.transcript.done") take({ text: e.text, segments: e.segments, confidence: e.confidence ?? null, ms: null, source: "camera" });
+          if (e.type === "slr.transcript.done") {
+            const idx = spellFor.current;
+            if (idx !== null && orderRef.current) {
+              // The driver was asked to fingerspell one unclear item: match the letters to the menu for that item only.
+              spellFor.current = null; setSpelling(false);
+              const m = matchSpelled(e.text);
+              if (m) {
+                const next = answerItem(orderRef.current, idx, m.name);
+                setOrder(next); setStep(next.complete ? "heard" : "asking");
+                setNote(`Spelled “${m.heard}”: the only close match on the menu is ${m.name.replace(/ \(\d+\)$/, "")}.`);
+              } else {
+                setNote(`The spelling (“${e.text}”) matched nothing on the menu clearly enough. Tap the item, or ask again.`);
+              }
+              return;
+            }
+            take({ text: e.text, segments: e.segments, confidence: e.confidence ?? null, ms: null, source: "camera" });
+          }
           if (e.type === "error") setError(`${e.error.code}: ${e.error.message}`);
         },
       });
@@ -371,7 +415,7 @@ export function App() {
           {order && order.questions.length > 0 && (
             <div className="asks" aria-live="polite">
               {order.questions.map((q, i) => (
-                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onQuantity={(n) => tapQuantity(i, n)} onDismiss={() => apply(dismissQuestion(order, i))} onSign={() => void sign(askFor(q))} />
+                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onQuantity={(n) => tapQuantity(i, n)} onDismiss={() => apply(dismissQuestion(order, i))} onSign={() => void sign(askFor(q))} onSpell={call.current && (q.kind === "unknown_item" || q.kind === "ambiguous_item") ? () => { spellFor.current = i; setSpelling(true); void sign("Please fingerspell it, letter by letter."); } : undefined} spelling={spelling && spellFor.current === i} />
               ))}
             </div>
           )}
@@ -546,7 +590,7 @@ function itemCount(o: ParsedOrder): string {
   return `${n} ${n === 1 ? "item" : "items"}`;
 }
 
-function QuestionCard({ q, onSize, onItem, onQuantity, onDismiss, onSign }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onQuantity: (n: number) => void; onDismiss: () => void; onSign: () => void }) {
+function QuestionCard({ q, onSize, onItem, onQuantity, onDismiss, onSign, onSpell, spelling }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onQuantity: (n: number) => void; onDismiss: () => void; onSign: () => void; onSpell?: (() => void) | undefined; spelling?: boolean }) {
   return (
     <div className="ask">
       <div className="ask-text">
@@ -563,6 +607,7 @@ function QuestionCard({ q, onSize, onItem, onQuantity, onDismiss, onSign }: { q:
         {q.kind === "unknown_item" && MENU.map((m) => <button key={m.id} onClick={() => onItem(m.name)}>{m.name.replace(/ \(\d+\)$/, "")}</button>)}
         {(q.kind === "unknown_item" || q.kind === "ambiguous_item") && <button className="ghost" onClick={onDismiss}>{q.kind === "unknown_item" ? "Not an item" : "None of these"}</button>}
         <button className="ghost" onClick={onSign}>Sign this question</button>
+        {onSpell && <button className="ghost" onClick={onSpell} disabled={spelling}>{spelling ? "Watching for the spelling…" : "Ask the driver to spell it"}</button>}
       </div>
     </div>
   );

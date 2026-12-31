@@ -28,6 +28,14 @@ for (const w of words) for (const [fname, f] of Object.entries(forms)) {
     reads[v] = r.text;
   }
   const row = { word: w, form: fname, signed: g.segments?.map((s) => s.text).join(" | ") ?? null, seconds: g.output?.duration_sec ?? null, read: reads };
+  if (process.env.SAVE_SAMPLE && process.env.SAVE_SAMPLE === `${w}:${fname}`) {
+    // Keep this clip and its as-filmed reading as the site's spelled sample, so pressing it costs nothing.
+    await writeFile(`public/samples/${process.env.SAMPLE_ID || "s4"}.mp4`, await readFile(path));
+    const outs = JSON.parse(await readFile("public/samples/outputs.json", "utf8"));
+    outs.samples[process.env.SAMPLE_ID || "s4"] = { status: "completed", text: reads.raw, confidence: null, segments: [], model_snapshot: "iris.5.glance", wall_ms: 0, note: "as filmed; fingerspelled by Sign-Speak's avatar" };
+    await writeFile("public/samples/outputs.json", JSON.stringify(outs, null, 2) + "\n");
+    console.log("saved sample", process.env.SAMPLE_ID || "s4", JSON.stringify(reads.raw));
+  }
   rows.push(row);
   console.log(JSON.stringify(row));
 }

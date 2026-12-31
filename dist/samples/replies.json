@@ -1,0 +1,32 @@
+{
+  "avatar": "v2-subject-2",
+  "replies": {
+    "Please drive to the first window.": "/samples/replies/9326e8aded07ef20.mp4",
+    "Sorry, we are out of that today.": "/samples/replies/dcc519bcc301cde4.mp4",
+    "Your food will be ready in two minutes.": "/samples/replies/dcb2dafc06ab6531.mp4",
+    "Thank you! Have a good day.": "/samples/replies/760016b0eb1f99d8.mp4",
+    "You ordered 2 cheeseburgers and one large fries. Your total is $17.47. Is that right?": "/samples/replies/030b9481d42c6d6f.mp4",
+    "You ordered 2 burgers and one large fries. Your total is $15.47. Is that right?": "/samples/replies/07304fb11602f3cd.mp4",
+    "How many burgers? What size cola: small, medium or large?": "/samples/replies/4afc9892310d5073.mp4",
+    "How many burgers?": "/samples/replies/e8c68d1e61863594.mp4",
+    "You ordered one burger. Your total is $5.99. What size cola: small, medium or large?": "/samples/replies/9c74c62f56a9c6ee.mp4",
+    "You ordered 2 burgers. Your total is $11.98. What size cola: small, medium or large?": "/samples/replies/051e2786160ccfef.mp4",
+    "You ordered 3 burgers. Your total is $17.97. What size cola: small, medium or large?": "/samples/replies/134836595300ee49.mp4",
+    "What size cola: small, medium or large?": "/samples/replies/bb9109d27d100de9.mp4",
+    "You ordered one small cola. Your total is $1.79. How many burgers?": "/samples/replies/93114a8d525c7f3b.mp4",
+    "You ordered one medium cola. Your total is $1.99. How many burgers?": "/samples/replies/119ffed80c4c454f.mp4",
+    "You ordered one large cola. Your total is $2.29. How many burgers?": "/samples/replies/fdb96633cfe71932.mp4",
+    "You ordered one burger with no onion. Your total is $5.99. What size cola: small, medium or large?": "/samples/replies/9458181926249c23.mp4",
+    "You ordered one burger with no onion and one small cola. Your total is $7.78. Is that right?": "/samples/replies/801a0d93e62938bf.mp4",
+    "You ordered one burger with no onion and one medium cola. Your total is $7.98. Is that right?": "/samples/replies/9d7eb3934a4cb9ff.mp4",
+    "You ordered one burger with no onion and one large cola. Your total is $8.28. Is that right?": "/samples/replies/65e81ff044d78b84.mp4",
+    "How many chicken sandwiches? Did you mean veggie wrap?": "/samples/replies/00c70634980c5267.mp4",
+    "How many chicken sandwiches?": "/samples/replies/bfaddbfccd8ddda5.mp4",
+    "You ordered one chicken sandwich. Your total is $6.49. Did you mean veggie wrap?": "/samples/replies/fd96b59861b74794.mp4",
+    "You ordered 2 chicken sandwiches. Your total is $12.98. Did you mean veggie wrap?": "/samples/replies/afeb86c78651d496.mp4",
+    "You ordered 3 chicken sandwiches. Your total is $19.47. Did you mean veggie wrap?": "/samples/replies/8db84f0cd944454c.mp4",
+    "Did you mean veggie wrap?": "/samples/replies/95a5384e6f67b8b4.mp4",
+    "You ordered one chicken sandwich. Your total is $6.49. Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.": "/samples/replies/84532b3732f9c39d.mp4",
+    "Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.": "/samples/replies/8cd75ccb0abf9cd6.mp4"
+  }
+}
