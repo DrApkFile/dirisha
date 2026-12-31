@@ -1,0 +1,6 @@
+{"word":"BURGER","form":"dashes","signed":"B-U-R-G-E-R","seconds":1.5,"read":{"raw":"Burger","pad":"Burger?"}}
+{"word":"CHEESEBURGER","form":"dashes","signed":"C-H-E-E-S-E-B-U-R-G-E-R","seconds":2.475,"read":{"raw":"Cheeseburger","pad":"Chesseburgeu"}}
+{"word":"NUGGETS","form":"dashes","signed":"N-U-G-G-E-T-S","seconds":1.725,"read":{"raw":"Nuge T","pad":"Nguetz"}}
+{"word":"SALAD","form":"dashes","signed":"S-A-L-A-D","seconds":1.025,"read":{"raw":"Salad","pad":"ASLDots"}}
+{"word":"CONE","form":"dashes","signed":"C-O-N-E","seconds":1.075,"read":{"raw":"Connect","pad":"I'm Jethro Wooddall."}}
+{"word":"SODA","form":"dashes","signed":"S-O-D-A","seconds":0.9,"read":{"raw":"Soda!","pad":"Soda."}}
