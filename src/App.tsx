@@ -9,6 +9,7 @@ import { checkFrame } from "./realtime/framing";
 import type { Segment } from "./realtime/events";
 import { QUICK_REPLIES, SAMPLES, type Sample } from "./samples";
 import { matchSpelled } from "./order/spell";
+import { withCaution, LIVE_RULES } from "./order/caution";
 import { prerenderedUrl, sendCorrection, signReply, translateClip, type PrerenderedReplies } from "./api";
 
 type Mode = "sample" | "live";
@@ -124,7 +125,7 @@ export function App() {
   const take = useCallback((h: Heard) => {
     // The crew's own correction is taken as typed; IRIS 5's text first gets its known mix-ups undone.
     const fixed = h.source === "typed" ? { text: h.text, changes: [] } : correctTranscript(h.text);
-    const parsed = parseOrder(fixed.text);
+    const parsed = withCaution(parseOrder(fixed.text), [], LIVE_RULES);
     setHeard(h);
     setOrder(parsed);
     setEditing(false);
