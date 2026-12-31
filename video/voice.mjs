@@ -2,9 +2,12 @@
 // Orpheus takes at most 200 characters a request, so each paragraph is spoken sentence by sentence and joined.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Engine: "piper" (free, open-source, runs on the build machine, LJSpeech voice, public-domain recordings)
+// or "groq" (Orpheus; needs the account owner to accept Groq's terms for that model first).
+const ENGINE = process.env.VO_ENGINE || "piper";
 const key = (process.env.GROQ_API_KEY || "").trim();
-if (!key) throw new Error("GROQ_API_KEY is not set");
-const VOICE = process.env.VO_VOICE || "hannah";
+if (ENGINE === "groq" && !key) throw new Error("GROQ_API_KEY is not set");
+const VOICE = process.env.VO_VOICE || (ENGINE === "piper" ? "en_US-ljspeech-high" : "hannah");
 const out = "video/out";
 mkdirSync(out, { recursive: true });
 const paras = readFileSync("video/VOICEOVER.md", "utf8").split("\n\n").map((p) => p.trim()).filter(Boolean);
@@ -20,6 +23,10 @@ function pieces(p) {
   return outp;
 }
 async function speak(text, file) {
+  if (ENGINE === "piper") {
+    execFileSync("piper", ["--model", `video/voices/${VOICE}.onnx`, "--output_file", file, "--length_scale", "1.02", "--sentence_silence", "0.18"], { input: text });
+    return;
+  }
   for (let a = 0; a < 6; a++) {
     const res = await fetch("https://api.groq.com/openai/v1/audio/speech", {
       method: "POST",
@@ -37,11 +44,11 @@ async function speak(text, file) {
 const lengths = [];
 for (const [i, p] of paras.entries()) {
   const files = [];
-  for (const [j, t] of pieces(p).entries()) {
+  for (const [j, t] of (ENGINE === "piper" ? [p] : pieces(p)).entries()) {
     const f = `${out}/vo_${i}_${j}.wav`;
     await speak(t, f);
     files.push(f);
-    await sleep(1500);
+    if (ENGINE !== "piper") await sleep(1500);
   }
   // Join the sentences with a short breath between them, at one sample rate.
   const inputs = files.flatMap((f) => ["-i", f]);

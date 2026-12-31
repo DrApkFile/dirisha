@@ -127,6 +127,10 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-dejavu >/dev/null
           node video/cards.mjs
           node video/record.mjs
+          pip install -q piper-tts==1.2.0 >/dev/null 2>&1 || pip install -q piper-tts >/dev/null
+          mkdir -p video/voices
+          curl -sSfL -o video/voices/en_US-ljspeech-high.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx
+          curl -sSfL -o video/voices/en_US-ljspeech-high.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx.json
           node video/voice.mjs
           python3 video/build.py
           ls -la video/dirisha-demo.mp4
