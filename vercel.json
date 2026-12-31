@@ -3,5 +3,15 @@
   "framework": "vite",
   "buildCommand": "npx vite build",
   "outputDirectory": "dist",
-  "functions": { "api/*.ts": { "maxDuration": 30 } }
+  "functions": {
+    "api/*.ts": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/proof",
+      "destination": "/proof/index.html"
+    }
+  ]
 }
