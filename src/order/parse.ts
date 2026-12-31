@@ -57,10 +57,21 @@ const MAX_QUANTITY = 20;
 const MODIFIER_WORDS = new Set(["no", "without", "hold", "extra", "more", "double"]);
 const ALL_MODIFIABLE = new Set(MENU.flatMap((m) => m.modifiable ?? []));
 
+/** Menu numbers, as on a numbered drive-thru board: "number 3" or "#3" means the third item. */
+const MENU_NUMBER_WORDS: Readonly<Record<string, number>> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+};
+function menuNumbers(text: string): string {
+  return text.replace(/(?:\bnumber\s+|#\s*)(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(s?)\b/g, (all, n: string, plural: string) => {
+    const k = /^\d+$/.test(n) ? Number(n) : MENU_NUMBER_WORDS[n]!;
+    const item = MENU[k - 1];
+    return item ? `${item.aliases.at(-1) ?? item.aliases[0]}${plural}` : all;
+  });
+}
+
 export function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[’']/g, "")
+  const lower = text.toLowerCase().replace(/[’']/g, "");
+  return menuNumbers(lower)
     .replace(/[^a-z0-9\s,;.!?-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

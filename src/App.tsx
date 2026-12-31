@@ -580,9 +580,9 @@ export function App() {
           <details className="menu">
             <summary>Menu Dirisha knows ({MENU.length} items)</summary>
             <ul>
-              {MENU.map((m) => (
+              {MENU.map((m, i) => (
                 <li key={m.id}>
-                  <span>{m.name}</span>
+                  <span><b className="menunum">#{i + 1}</b> {m.name}</span>
                   <span>{isSized(m) ? `${formatCents(priceOf(m, "small")!)}–${formatCents(priceOf(m, "large")!)}` : formatCents(priceOf(m, null)!)}</span>
                 </li>
               ))}

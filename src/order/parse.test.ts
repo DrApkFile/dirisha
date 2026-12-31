@@ -231,3 +231,16 @@ describe("a number IRIS 5 is known to mishear", () => {
     expect(o.questions[0]?.kind).toBe("needs_quantity");
   });
 });
+
+describe("numbered menu", () => {
+  it("reads 'number 3' as the third menu item, keeping the count", async () => {
+    const { parseOrder } = await import("./parse");
+    const o = parseOrder("Two number threes, please.");
+    expect(o.lines[0]).toMatchObject({ itemId: "chicken-sandwich", quantity: 2 });
+  });
+  it("reads #8 and a size", async () => {
+    const { parseOrder } = await import("./parse");
+    const o = parseOrder("A large #8.");
+    expect(o.lines[0]).toMatchObject({ itemId: "cola", size: "large", quantity: 1 });
+  });
+});
