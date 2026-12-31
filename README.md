@@ -14,8 +14,9 @@ Open **https://dirisha-orcin.vercel.app** (no sign-in, no camera needed) and sta
 2. The crew screen shows the ticket and the total. Press **Sign the order back**, then **Driver signed yes**, then **Send to kitchen**. The kitchen button stays off until the driver has seen the order signed back.
 3. Press **Burger, no onions, and a coke (no size)**. IRIS 5 heard "for burgers", so Dirisha asks how many and what size instead of guessing. Tap **1**, then **Medium**.
 4. Press **Something not on the menu**. Dirisha asks, and offers the closest thing it sells.
+5. Press **A drink spelled letter by letter**. The avatar fingerspells M-I-L-K-S-H-A-K-E, IRIS 5 hears "Mykshake", and Dirisha matches the letters only against the menu: milkshake. Tap a size.
 
-Have a webcam and know ASL? Switch to **Live camera** and just sign. Dirisha starts reading when you start signing and stops when you stop. There is no button to press.
+Have a webcam and know ASL? Switch to **Live camera** and just sign. Dirisha starts reading when you start signing and stops when you stop. There is no button to press. If an item stays unclear, the crew can press **Ask the driver to spell it**, and if the cabin is too dark the window says so.
 
 ## The problem
 
