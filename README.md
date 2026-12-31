@@ -55,20 +55,22 @@ crew reply ──slg.render──▶ Sign-Speak avatar ──WebRTC──▶ scr
 
 Sign-Speak's avatar signs each order, IRIS 5 reads it back, and Dirisha's order code makes the ticket. Every order is scored three ways: **right** (ticket exactly right, nothing asked), **asked** (something was wrong or unclear and Dirisha asked the driver), **wrong, not asked** (a wrong ticket reached the read-back with no question). The read-back then shows the driver every item and number before the kitchen gets anything.
 
-**The plain way** is what most builders would ship: IRIS 5's text straight into a ticket, read once, as filmed. Dirisha is measured against it on 80 orders it had never seen: 40 new orders written before any result, each signed by two avatars (one of them never used for tuning).
+**The plain way** is what most builders would ship: IRIS 5's text straight into a ticket, read once, as filmed. Dirisha is measured against it on 160 orders it had never seen: two sets of 40 new orders, each written before any result it was used to judge, each signed by two avatars (one of them never used for tuning).
 
-| 80 unseen orders, IRIS 5 glance | Plain way | Dirisha | Change |
+| 160 unseen orders, IRIS 5 glance | Plain way | Dirisha | Change |
 |---|---|---|---|
-| Ticket right first time | 25 (31%) | **37 (46%)** | +15 points |
-| Wrong ticket, no question asked | 16 (20%) | **8 (10%)** | half |
-| Plain orders right with at most 2 taps, no signing again | 16 of 64 (25%) | **50 of 64 (78%)** | +53 points |
-| Plain orders right with at most 4 taps | 16 of 64 | **64 of 64** | every order |
+| Ticket right first time | 60 (38%) | **83 (52%)** | +14 points |
+| Wrong ticket, no question asked | 24 (15%) | **13 (8%)** | about half |
+| Plain orders right with at most 2 taps, no signing again | 44 of 128 (34%) | **107 of 128 (84%)** | +50 points |
+| Plain orders right with at most 4 taps | 44 of 128 | **126 of 128 (98%)** | |
 
-Per avatar: the tuning avatar went 14 to 19 right (wrong with no question 7 to 4), the unseen avatar 11 to 18 (9 to 4). In the plain way a wrong ticket means signing the whole order again; in Dirisha the driver taps the one wrong number, size or item. Taps are counted by `scripts/simulate.ts`, a driver who only taps the buttons Dirisha shows.
+By set: the first 80 went 25 to 37 right first time, the second 80 went 35 to 46. In the plain way a wrong ticket means signing the whole order again; in Dirisha the driver taps the one wrong number, size or item. Taps are counted by `scripts/simulate.ts`, a driver who only taps the buttons Dirisha shows.
+
+**Why not 80% right first time.** On the second set, Dirisha got every one of the 46 orders where at least one of IRIS 5's three readings held the right words. In the other 34, no reading did, so nothing after IRIS 5 can recover them. Reading each clip seven ways instead of three raised that ceiling only from 46 to 49, and Dirisha's score from 46 to 47, for 2.3 times the cost. What we tried to go further, all measured in `docs/DECISIONS.md` (decisions 23 to 25): a language model reading all three readings (no gain, more wrong tickets with no question), merging readings word by word (worse), and the input changes sign-recognition research suggests: other frame rates, mirror image, more contrast, cropping, speed changes (none beat the still lead-in Dirisha already uses). Past this point the gain has to come from the recognizer, which is why every order is still signed back before the kitchen gets it.
 
 Where the gain comes from (all engineering around IRIS 5, not a different model):
 
-1. **Three readings of each clip.** IRIS 5 skips the first 0.3 s of a clip, which is where the first number usually is ("two" came back as "see"). Dirisha sends the clip as filmed, with half a second of still lead-in, and slowed with a lead-in, side by side, and keeps the reading whose ticket needs the fewest questions. Because the three run at the same time, the driver waits no longer: median 18.9 s, slowest 5% 28.0 s on the 80 unseen orders, the same as one reading.
+1. **Three readings of each clip.** IRIS 5 skips the first 0.3 s of a clip, which is where the first number usually is ("two" came back as "see"). Dirisha sends the clip as filmed, with half a second of still lead-in, and slowed with a lead-in, side by side, and keeps the reading whose ticket needs the fewest questions. Because the three run at the same time, the driver waits no longer: median 18.9 s, slowest 5% 28.0 s on the first 80 unseen orders, the same as one reading.
 2. **Ask, never guess.** A plural item with no number gets "How many?" with number buttons; an off-menu word gets the menu as buttons plus "Not an item".
 3. **Fix one slot.** At the read-back the driver can tap minus, plus, a size, Remove, or add a missing item, instead of signing everything again. When the three readings made different tickets, each other reading is offered as one tap ("2 Cheeseburger, 1 large Fries").
 
