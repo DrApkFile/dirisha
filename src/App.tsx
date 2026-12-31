@@ -32,7 +32,7 @@ interface Heard {
 interface Recorded {
   model: string;
   recorded_at: string;
-  samples: Record<string, { status: string; text: string | null; confidence: number | null; segments: Segment[]; wall_ms: number }>;
+  samples: Record<string, { status: string; text: string | null; confidence: number | null; segments: Segment[]; wall_ms: number; recorded_at?: string }>;
 }
 
 /** Keeps the reading that explains most of the order with the menu (src/order/select.ts). */
@@ -113,6 +113,7 @@ export function App() {
   useEffect(() => { orderRef.current = order; }, [order]);
   // While the window is open, check the light every 2 seconds and tell the driver if it would help.
   const [lightHint, setLightHint] = useState<string | null>(null);
+  const [spellNote, setSpellNote] = useState<string | null>(null);
   useEffect(() => {
     if (callState !== "live") return;
     const canvas = document.createElement("canvas");
@@ -160,17 +161,17 @@ export function App() {
     const item = m ? MENU.find((x) => x.id === m.itemId)! : null;
     const parsed = item ? parseOrder(`one ${item.aliases[0]}`) : parseOrder(h.text.replace(/[^A-Za-z ]/g, " ") || "unclear");
     setHeard(h); setOrder(parsed); setEditing(false); setInterim("");
-    setNote(m && item ? `Spelled “${m.heard}”: the only close match on the menu is ${item.name.replace(/ \(\d+\)$/, "")}. The read-back checks it with the driver.` : "The spelling matched nothing on the menu clearly enough, so Dirisha asks again instead of guessing.");
+    setSpellNote(m && item ? `Spelled “${m.heard}”: the only close match on the menu is ${item.name.replace(/ \(\d+\)$/, "")}. The read-back checks it with the driver.` : "The spelling matched nothing on the menu clearly enough, so Dirisha asks again instead of guessing.");
     setStep(parsed.complete ? "heard" : "asking");
   }
 
   async function playSample(s: Sample) {
-    setError(null); setSample(s); setLastSigned(null); setStep("waiting"); setOrder(null); setHeard(null);
+    setError(null); setSample(s); setLastSigned(null); setStep("waiting"); setOrder(null); setHeard(null); setSpellNote(null);
     await showClip(s);
     if (s.spell) {
       // Fingerspelling is read as filmed only: a still lead-in made IRIS 5 lose letters (decision 26).
       const r = recorded?.samples[s.id];
-      if (r?.status === "completed" && r.text) { takeSpelled({ text: r.text, segments: r.segments, confidence: r.confidence, ms: r.wall_ms, source: "recorded", recordedAt: recorded!.recorded_at }); return; }
+      if (r?.status === "completed" && r.text) { takeSpelled({ text: r.text, segments: r.segments, confidence: r.confidence, ms: r.wall_ms, source: "recorded", recordedAt: r.recorded_at ?? recorded!.recorded_at }); return; }
       setBusy("reading");
       try {
         const t = await translateClip(await (await fetch(s.file)).blob());
@@ -229,7 +230,7 @@ export function App() {
               if (m) {
                 const next = answerItem(orderRef.current, idx, m.name);
                 setOrder(next); setStep(next.complete ? "heard" : "asking");
-                setNote(`Spelled “${m.heard}”: the only close match on the menu is ${m.name.replace(/ \(\d+\)$/, "")}.`);
+                setSpellNote(`Spelled “${m.heard}”: the only close match on the menu is ${m.name.replace(/ \(\d+\)$/, "")}.`);
               } else {
                 setNote(`The spelling (“${e.text}”) matched nothing on the menu clearly enough. Tap the item, or ask again.`);
               }
@@ -410,6 +411,7 @@ export function App() {
                 </span>
               </div>
               <p className="said">“{heard.text}”</p>
+              {spellNote && <p className="other">{spellNote}</p>}
               {heard.otherReading && (
                 <p className="other">Another reading differed: “{heard.otherReading.replace(/[.!?]+$/, "")}.” The read-back will check this order with the driver.</p>
               )}

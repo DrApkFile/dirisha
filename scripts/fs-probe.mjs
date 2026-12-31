@@ -32,7 +32,7 @@ for (const w of words) for (const [fname, f] of Object.entries(forms)) {
     // Keep this clip and its as-filmed reading as the site's spelled sample, so pressing it costs nothing.
     await writeFile(`public/samples/${process.env.SAMPLE_ID || "s4"}.mp4`, await readFile(path));
     const outs = JSON.parse(await readFile("public/samples/outputs.json", "utf8"));
-    outs.samples[process.env.SAMPLE_ID || "s4"] = { status: "completed", text: reads.raw, confidence: null, segments: [], model_snapshot: "iris.5.glance", wall_ms: 0, note: "as filmed; fingerspelled by Sign-Speak's avatar" };
+    outs.samples[process.env.SAMPLE_ID || "s4"] = { status: "completed", text: reads.raw, confidence: null, segments: [], model_snapshot: "iris.5.glance", wall_ms: 0, note: "as filmed; fingerspelled by Sign-Speak's avatar", recorded_at: new Date().toISOString() };
     await writeFile("public/samples/outputs.json", JSON.stringify(outs, null, 2) + "\n");
     console.log("saved sample", process.env.SAMPLE_ID || "s4", JSON.stringify(reads.raw));
   }
