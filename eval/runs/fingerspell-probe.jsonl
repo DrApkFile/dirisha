@@ -1,0 +1,12 @@
+{"word":"MILKSHAKE","form":"dashes","signed":"M-I-L-K-S-H-A-K-E","seconds":1.775,"read":{"raw":"Mykshake","pad":"Milkshake"}}
+{"word":"MILKSHAKE","form":"spaced","signed":"M I L K S H A K E","seconds":1.775,"read":{"raw":"Mykshake","pad":"Milkshake"}}
+{"word":"COKE","form":"dashes","signed":"C-O-K-E","seconds":0.95,"read":{"raw":"Coke","pad":"Cookie."}}
+{"word":"COKE","form":"spaced","signed":"C O K E","seconds":0.95,"read":{"raw":"Cookie.","pad":"Cookie."}}
+{"word":"WATER","form":"dashes","signed":"W-A-T-E-R","seconds":1.575,"read":{"raw":"WAT EU","pad":"Virginia, the EU."}}
+{"word":"WATER","form":"spaced","signed":"W A T E R","seconds":1.575,"read":{"raw":"WAT EU","pad":"West Texas"}}
+{"word":"FRIES","form":"dashes","signed":"F-R-I-E-S","seconds":1.475,"read":{"raw":"I'm a FUI.","pad":"I'm 42."}}
+{"word":"FRIES","form":"spaced","signed":"F R I E S","seconds":1.475,"read":{"raw":"I'm Fui.","pad":"I'm 42."}}
+{"word":"WRAP","form":"dashes","signed":"W-R-A-P","seconds":0.775,"read":{"raw":"WAP","pad":"V.A."}}
+{"word":"WRAP","form":"spaced","signed":"W R A P","seconds":0.775,"read":{"raw":"WAP","pad":"V.A."}}
+{"word":"COFFEE","form":"dashes","signed":"C-O-F-F-E-E","seconds":1.075,"read":{"raw":"Coffe","pad":"Coffe"}}
+{"word":"COFFEE","form":"spaced","signed":"C O F F E E","seconds":1.075,"read":{"raw":"Coffe","pad":"Coffe"}}
