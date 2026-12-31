@@ -144,7 +144,12 @@ jobs:
           LLM_MODEL: ${{ inputs.models }}
           LLM_JOBS: ${{ inputs.only }}
           LABEL: ${{ inputs.label }}
+          # For task llm only: hints carries the reader version (v1 or v2), variants the reading keys to use.
+          READER_IN: ${{ inputs.hints }}
+          KEYS_IN: ${{ inputs.variants }}
         run: |
+          if [ "$READER_IN" = "v2" ]; then export READER=v2; fi
+          case "$KEYS_IN" in iris*) export READ_KEYS="$KEYS_IN";; esac
           if [ "$LLM_JOBS" = "models" ]; then curl -s https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY" | jq -r '.data[] | "\(.id) ctx=\(.context_window) owner=\(.owned_by) active=\(.active)"' | sort; exit 0; fi
           npm ci --no-audit --no-fund >/dev/null
           # LLM_JOBS: "orders-file:run1+run2;..." with paths under eval/

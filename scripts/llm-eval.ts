@@ -1,7 +1,8 @@
 // Runs the language-model reader on readings already recorded from IRIS 5 (no new IRIS 5 calls) and saves its answers.
 // Usage (in Actions, with GROQ_API_KEY): npx tsx scripts/llm-eval.ts <orders.json> <out.jsonl> <run.jsonl...>
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { readWithGroq, GROQ_MODEL } from "../src/order/reader";
+import { readWithGroq, readWithGroqV2, GROQ_MODEL } from "../src/order/reader";
+const V2 = process.env.READER === "v2";
 const key = (process.env.GROQ_API_KEY ?? "").trim();
 if (!key) throw new Error("GROQ_API_KEY is not set");
 const model = process.env.LLM_MODEL && !process.env.LLM_MODEL.startsWith("iris") ? process.env.LLM_MODEL : GROQ_MODEL;
@@ -18,12 +19,12 @@ for (const o of orders) {
   if (readings.length < KEYS.length) { console.log("skip", o.id); continue; }
   let ans = null, err: string | null = null; const t0 = Date.now();
   for (let a = 0; a < 6; a++) {
-    try { ans = await readWithGroq(readings, key, model); err = null; break; }
+    try { ans = V2 ? await readWithGroqV2(readings, key, model) : await readWithGroq(readings, key, model); err = null; break; }
     catch (e: any) { err = String(e.message).slice(0, 200); if (e.status === 429 || e.status >= 500) { await sleep(((e.retryAfter || 0) * 1000) || 4000 * (a + 1)); continue; } break; }
   }
-  const rec = { id: o.id, model, readings, answer: ans, error: err, wall_ms: Date.now() - t0 };
+  const rec = { id: o.id, model, reader: V2 ? "v2" : "v1", readings, answer: ans, error: err, wall_ms: Date.now() - t0 };
   out.push(JSON.stringify(rec));
-  console.log(JSON.stringify({ id: o.id, order: ans?.sentence, unclear: ans?.unclear, error: err }));
+  console.log(JSON.stringify({ id: o.id, answer: ans, error: err }));
   await sleep(2200);
 }
 mkdirSync("eval/runs", { recursive: true });
