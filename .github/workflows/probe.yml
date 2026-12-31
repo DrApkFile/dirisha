@@ -139,6 +139,7 @@ jobs:
           git add dirisha-demo.mp4 && git commit -qm "Demo video draft" && git push -q origin video
       - name: Language-model reader on recorded readings (no new IRIS 5 calls)
         if: inputs.task == 'llm'
+        timeout-minutes: 22
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           LLM_MODEL: ${{ inputs.models }}
@@ -151,13 +152,13 @@ jobs:
           if [ "$READER_IN" = "v2" ]; then export READER=v2; fi
           case "$KEYS_IN" in iris*) export READ_KEYS="$KEYS_IN";; esac
           if [ "$LLM_JOBS" = "models" ]; then curl -s https://api.groq.com/openai/v1/models -H "Authorization: Bearer $GROQ_API_KEY" | jq -r '.data[] | "\(.id) ctx=\(.context_window) owner=\(.owned_by) active=\(.active)"' | sort; exit 0; fi
-          npm ci --no-audit --no-fund >/dev/null
+          echo "installing"; timeout 300 npm ci --no-audit --no-fund >/dev/null; echo "installed"
           # LLM_JOBS: "orders-file:run1+run2;..." with paths under eval/
           IFS=';' read -ra JOBS <<< "$LLM_JOBS"
           for j in "${JOBS[@]}"; do
             o="${j%%:*}"; r="${j#*:}"; set="$(basename "$o" -orders.json)"; [ "$o" = "orders.json" ] && set="test"
             runs=""; IFS='+' read -ra RS <<< "$r"; for x in "${RS[@]}"; do runs="$runs eval/runs/$x.jsonl"; done
-            npx tsx scripts/llm-eval.ts "eval/$o" "eval/runs/${set}-llm-${LABEL}.jsonl" $runs
+            echo "job $o"; LLM_MAX_MIN=18 npx tsx scripts/llm-eval.ts "eval/$o" "eval/runs/${set}-llm-${LABEL}.jsonl" $runs
           done
       - name: Keep the clips on the eval-clips branch
         if: inputs.task == 'clips'
