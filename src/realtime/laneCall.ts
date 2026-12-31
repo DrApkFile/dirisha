@@ -83,16 +83,24 @@ export async function openLaneCall(avatar: string, h: LaneCallHandlers): Promise
   const send = (event: Record<string, unknown>) => {
     if (channel.readyState === "open") channel.send(JSON.stringify({ event_id: crypto.randomUUID(), ...event }));
   };
+  // A live call is paid by the minute, so the window closes itself after three minutes.
+  const MAX_CALL_MS = 3 * 60_000;
+  let ended = false;
+  const hangUp = async () => {
+    if (ended) return;
+    ended = true;
+    clearTimeout(timer);
+    if (callUrl) await fetch(callUrl, { method: "DELETE", headers: { Authorization: `Bearer ${clientSecret}` } }).catch(() => undefined);
+    camera.getTracks().forEach((t) => t.stop());
+    pc.close();
+    h.onState("ended");
+  };
+  const timer = setTimeout(() => void hangUp(), MAX_CALL_MS);
   return {
     camera,
     sign: (text) => send({ type: "slg.render", text: text.slice(0, 10000) }),
     startSigning: () => send({ type: "slr.start" }),
     stopSigning: () => send({ type: "slr.stop" }),
-    hangUp: async () => {
-      if (callUrl) await fetch(callUrl, { method: "DELETE", headers: { Authorization: `Bearer ${clientSecret}` } }).catch(() => undefined);
-      camera.getTracks().forEach((t) => t.stop());
-      pc.close();
-      h.onState("ended");
-    },
+    hangUp,
   };
 }

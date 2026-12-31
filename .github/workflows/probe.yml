@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "auth | contract | loopback | samples | schema | eval | clips | human | record | latency | video | llm"
+        description: "auth | contract | loopback | samples | schema | eval | clips | human | record | latency | video | llm | usage | prerender"
         required: true
         default: auth
       set:
@@ -179,11 +179,19 @@ jobs:
         if: inputs.task == 'record'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+      - name: Sign the sample replies once
+        if: inputs.task == 'prerender'
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsx scripts/prerender.ts
       - name: Keep the results
-        if: always() && (inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency' || inputs.task == 'llm')
+        if: always() && (inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency' || inputs.task == 'llm' || inputs.task == 'prerender')
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"
-          git add eval/runs public/samples/outputs.json 2>/dev/null || git add eval/runs
+          mkdir -p eval/runs
+          git add eval/runs public/samples/outputs.json public/samples/replies.json public/samples/replies 2>/dev/null || git add eval/runs
           git diff --cached --quiet || git commit -m "Eval: ${{ inputs.task }} ${{ inputs.set }} ${{ inputs.label }}"
           for i in 1 2 3 4 5 6 7 8; do git pull --rebase -q && git push -q && break; sleep $((RANDOM % 10 + 5)); done

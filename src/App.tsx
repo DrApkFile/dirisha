@@ -6,8 +6,8 @@ import { answerItem, answerQuantity, answerSize, askFor, formatCents, parseOrder
 import { MENU, isSized, priceOf, type Size } from "./order/menu";
 import { openLaneCall, type LaneCall } from "./realtime/laneCall";
 import type { Segment } from "./realtime/events";
-import { SAMPLES, type Sample } from "./samples";
-import { sendCorrection, signReply, translateClip } from "./api";
+import { QUICK_REPLIES, SAMPLES, type Sample } from "./samples";
+import { prerenderedUrl, sendCorrection, signReply, translateClip, type PrerenderedReplies } from "./api";
 
 type Mode = "sample" | "live";
 type Busy = null | "reading" | "signing";
@@ -49,12 +49,7 @@ function ticketSummary(o: ParsedOrder): string {
   return lines.length ? lines.join(", ") : "Nothing from the menu";
 }
 
-const QUICK_REPLIES = [
-  "Please drive to the first window.",
-  "Sorry, we are out of that today.",
-  "Your food will be ready in two minutes.",
-  "Thank you! Have a good day.",
-];
+
 
 const STEPS: { id: Step; label: string }[] = [
   { id: "waiting", label: "Driver signs" },
@@ -101,10 +96,12 @@ export function App() {
 
   const driverVideo = useRef<HTMLVideoElement>(null);
   const avatarVideo = useRef<HTMLVideoElement>(null);
+  const prerendered = useRef<PrerenderedReplies | null>(null);
   const call = useRef<LaneCall | null>(null);
 
   useEffect(() => {
     fetch("/samples/outputs.json").then((r) => (r.ok ? r.json() : null)).then((j) => setRecorded(j as Recorded | null)).catch(() => setRecorded(null));
+    fetch("/samples/replies.json").then((r) => (r.ok ? r.json() : null)).then((j) => { prerendered.current = j as PrerenderedReplies | null; }).catch(() => undefined);
   }, []);
   useEffect(() => () => void call.current?.hangUp(), []);
 
@@ -127,7 +124,7 @@ export function App() {
     if (call.current) { call.current.sign(text); return; }
     setBusy("signing");
     try {
-      const url = await signReply(text);
+      const url = prerenderedUrl(prerendered.current, text) ?? (await signReply(text));
       const v = avatarVideo.current;
       if (v) { v.srcObject = null; v.src = url; await v.play().catch(() => undefined); }
     } catch (e) {

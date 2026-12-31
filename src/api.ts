@@ -8,7 +8,12 @@ export interface TranslationResult {
 
 async function json<T>(res: Response): Promise<T> {
   const body = (await res.json()) as T & { error?: { code: string; message: string } | null };
-  if (!res.ok) throw new Error(body.error ? `${body.error.code}: ${body.error.message}` : `HTTP ${res.status}`);
+  if (!res.ok) {
+    const e = body.error;
+    // Limits that protect the demo's credit get their plain message; anything else keeps its code for the crew.
+    if (e && (e.code === "daily_limit" || e.code === "rate_limited")) throw new Error(e.message);
+    throw new Error(e ? `${e.code}: ${e.message}` : `HTTP ${res.status}`);
+  }
   return body;
 }
 
@@ -27,6 +32,15 @@ export async function translateClip(blob: Blob): Promise<TranslationResult> {
     await sleep(1500);
   }
   throw new Error("Sign-Speak took too long to read the clip");
+}
+
+export interface PrerenderedReplies { readonly avatar: string; readonly replies: Record<string, string> }
+
+/** Replies the samples and quick buttons always use were signed once ahead of time, so pressing them costs nothing. */
+export function prerenderedUrl(manifest: PrerenderedReplies | null, text: string): string | null {
+  if (!manifest) return null;
+  const file = manifest.replies[text.trim()];
+  return typeof file === "string" && /^\/samples\/replies\/[a-f0-9]{16}\.mp4$/.test(file) ? file : null;
 }
 
 export async function signReply(text: string): Promise<string> {

@@ -13,3 +13,11 @@ export const SAMPLES: readonly Sample[] = [
   { id: "s2", label: "Burger, no onions, and a coke (no size)", file: "/samples/s2.mp4", script: "One burger with no onions and a coke, please.", expect: "No size for the coke: Dirisha asks, you tap" },
   { id: "s3", label: "Something not on the menu", file: "/samples/s3.mp4", script: "Can I get a chicken sandwich and a pizza?", expect: "Off the menu: Dirisha asks, never guesses" },
 ];
+
+/** Fixed replies the crew can sign with one tap. They are signed ahead of time, so pressing them costs nothing. */
+export const QUICK_REPLIES = [
+  "Please drive to the first window.",
+  "Sorry, we are out of that today.",
+  "Your food will be ready in two minutes.",
+  "Thank you! Have a good day.",
+];
