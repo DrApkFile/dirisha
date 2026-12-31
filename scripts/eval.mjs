@@ -25,6 +25,13 @@ const FILTERS = {
   slow60pad: "setpts=PTS/0.6,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
   fast125pad: "setpts=PTS/1.25,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
   zoompad: "crop=iw*0.8:ih*0.8:iw*0.1:ih*0.05,scale=iw*1.25:ih*1.25,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  // Sign-Speak's live models take 15 or 30 frames a second; the avatar clips are 40. Resample to what the model is built for.
+  fps30pad: "fps=30,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  fps15pad: "fps=15,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  // Mirror image: tests whether IRIS 5 reads the other hand better (left-handed signers exist).
+  flippad: "hflip,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
+  // More contrast and sharper edges, for dark clothes on a dark backdrop.
+  sharppad: "eq=contrast=1.25:brightness=0.04,unsharp=5:5:1.0,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
 };
 function prepare(path, variant) {
   if (variant === "raw") return readFile(path);
