@@ -136,6 +136,15 @@
       ],
       "model_snapshot": "iris.5.glance",
       "wall_ms": 17687
+    },
+    "s4": {
+      "status": "completed",
+      "text": "Mykshake",
+      "confidence": null,
+      "segments": [],
+      "model_snapshot": "iris.5.glance",
+      "wall_ms": 0,
+      "note": "as filmed; fingerspelled by Sign-Speak's avatar"
     }
   }
 }
