@@ -96,3 +96,11 @@ Kene pasted a list of ideas for 80% right first time. Each was checked against t
 - Live echo of each phrase: already there (running caption under the driver's camera).
 - A box showing where to sign: added to the live camera. It cannot move any measured number.
 GitHub Actions stopped starting jobs at 23:30 UTC on Dec 31 (the account's Actions spending), so no new IRIS 5 test could be run from here after that.
+
+## 30. A second pasted list of ideas, checked (Jan 1, 01:10 UTC)
+- A menu-only sign classifier (MediaPipe landmarks with DTW or a small network) fused with IRIS 5: not built. Rule 11 bans using the API or its outputs to train a competing model, and every clip we have is a Sign-Speak avatar video. Rule 4 asks that ASL video of people is used with their consent, which rules out scraped sets. The consented, licensed sets in reach either miss most of this menu and every number (PopSign isolated signs: fries, ice cream, water, milk, no; behind a Kaggle sign-in) or are tens of gigabytes under a research data agreement (ASL Citizen). Numbers are where most wrong tickets come from, so a classifier without numbers could not reach them. Scoring a classifier trained on people against avatar clips would also measure the avatar, not drivers.
+- A table of IRIS 5's misreads: built Dec 30 (scripts/learn-confusions.ts); it gave no gain on unseen orders.
+- Head shake for "no": on the practice orders, 8 of 11 orders with "no X" lost it, mostly because the word after "no" was misread ("no vegetables" for "no pickles"), not the "no". Head turn measured with MediaPipe's face landmarker on all 88 practice clips (scripts/headshake.py): the avatars swing their heads about as often on orders without "no" (median 2 swings both ways; at 4+ swings, 3 of 11 caught and 10 of 77 false alarms). No rule was frozen or scored; not switched on.
+- The README's right-first-time count checks items, numbers and sizes. Counting "no X" and "extra X" too, measured once on the 160 unseen orders: Dirisha 81 (not 83), plain way 60.
+- Gaze toward a menu board and repeat-customer profiles (licence plate or app): no test data, and both track people; not built.
+- Numbered menu: the menu list shows #1 to #12 and the parser reads "number 3" or "#3" as the third item. Unseen-order results unchanged (83, 11 wrong with no question).
