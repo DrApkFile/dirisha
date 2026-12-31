@@ -7,8 +7,9 @@ const auth = { Authorization: `Bearer ${(process.env.SIGN_SPEAK_API_KEY || "").t
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function j(path, init) { const r = await fetch(API + path, init); const b = await r.json(); if (!r.ok) throw new Error(`${path} ${r.status} ${JSON.stringify(b).slice(0, 200)}`); return b; }
 async function waitDone(path, id) { for (let i = 0; i < 150; i++) { const g = await j(`${path}/${id}`, { headers: auth }); if (["completed", "failed", "canceled"].includes(g.status)) return g; await sleep(2000); } throw new Error("timeout"); }
-const words = ["MILKSHAKE", "COKE", "WATER", "FRIES", "WRAP", "COFFEE"];
-const forms = { dashes: (w) => w.split("").join("-"), spaced: (w) => w.split("").join(" ") };
+const words = (process.env.WORDS || "MILKSHAKE,COKE,WATER,FRIES,WRAP,COFFEE").split(",");
+const allForms = { dashes: (w) => w.split("").join("-"), spaced: (w) => w.split("").join(" ") };
+const forms = Object.fromEntries(Object.entries(allForms).filter(([k]) => (process.env.FORMS || "dashes,spaced").split(",").includes(k)));
 await mkdir("eval/runs", { recursive: true });
 const rows = [];
 for (const w of words) for (const [fname, f] of Object.entries(forms)) {
@@ -30,4 +31,4 @@ for (const w of words) for (const [fname, f] of Object.entries(forms)) {
   rows.push(row);
   console.log(JSON.stringify(row));
 }
-await writeFile("eval/runs/fingerspell-probe.jsonl", rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+await writeFile(`eval/runs/fingerspell-${process.env.LABEL || "probe"}.jsonl`, rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
