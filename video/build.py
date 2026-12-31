@@ -9,13 +9,17 @@ paras = [p.strip() for p in open(VO).read().split("\n\n") if p.strip()]
 names = ["hook", "problem", "sample1", "ticket", "swap", "confirm", "sample2", "tap", "sample3", "reply", "numbers"]
 assert len(paras) == len(names), (len(paras), len(names))
 WPS = 2.45
+# With an AI voiceover (video/voice.mjs), each scene lasts as long as its spoken paragraph plus a beat.
+VOJ = f"{V}/vo.json"
+vo = json.load(open(VOJ)) if os.path.exists(VOJ) else None
+if vo: assert len(vo["lengths"]) == len(names), (len(vo["lengths"]), len(names))
 def run(*a): subprocess.run(a, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 times = {m["name"]: m["t"] for m in marks}
 order = names + ["end"]
 clips, durations = [], []
 for i, name in enumerate(names):
     start, stop = times[name], times[order[i + 1]]
-    target = round(len(paras[i].split()) / WPS + 0.8, 2)
+    target = round(vo["lengths"][i] + 0.6, 2) if vo else round(len(paras[i].split()) / WPS + 0.8, 2)
     fs = [f for f in frames if start <= f["t"] - t0 < stop]
     before = [f for f in frames if f["t"] - t0 < start]
     if before: fs = [dict(before[-1], t=t0 + start)] + fs
@@ -55,7 +59,8 @@ for i, p in enumerate(paras):
         if len(cur) >= 9 or (re.search(r"[.?!,]$", w) and len(cur) >= 5):
             chunks.append(" ".join(cur)); cur = []
     if cur: chunks.append(" ".join(cur))
-    per = (durations[i] - 0.4) / sum(len(c.split()) for c in chunks)
+    spoken = (vo["lengths"][i] if vo else durations[i] - 0.4)
+    per = spoken / sum(len(c.split()) for c in chunks)
     t = cursor + 0.2
     for c in chunks:
         d = len(c.split()) * per
@@ -73,5 +78,19 @@ for k, (a, b, c) in enumerate(chords):
     expr.append(f"{cond}*(sin(2*PI*{a}*t)+sin(2*PI*{b}*t)+0.8*sin(2*PI*{c}*t)+0.5*sin(2*PI*{a/2}*t))")
 aexpr = f"0.05*(0.6+0.4*sin(2*PI*t/{bar}))*({'+'.join(expr)})"
 run("ffmpeg", "-y", "-f", "lavfi", "-i", f"aevalsrc={aexpr.replace(',', chr(92) + ',')}:s=44100:d={total:.2f}", "-af", f"lowpass=f=1800,aecho=0.8:0.7:60:0.3,afade=t=in:d=2,afade=t=out:st={total-3:.2f}:d=3", "-c:a", "aac", "-b:a", "160k", f"{V}/music.m4a")
-run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/music.m4a", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "copy", "-shortest", "video/dirisha-demo.mp4")
+if vo:
+    # Each paragraph starts 0.2 s into its scene; the music dips under the voice (sidechain ducking).
+    ins, parts, start = [], [], 0.0
+    for i in range(len(names)):
+        ins += ["-i", f"{V}/vo_{i}.wav"]
+        ms = int((start + 0.2) * 1000)
+        parts.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms}[v{i}]")
+        start += durations[i]
+    n = len(names)
+    graph = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,apad=whole_dur={total:.2f},asplit=2[voice][key];" + \
+        f"[{n}:a]volume=1.6[mus];[mus][key]sidechaincompress=threshold=0.015:ratio=10:attack=15:release=450[duck];[voice][duck]amix=inputs=2:normalize=0,alimiter=limit=0.95[mix]"
+    run("ffmpeg", "-y", *ins, "-i", f"{V}/music.m4a", "-filter_complex", graph, "-map", "[mix]", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", f"{V}/mix.m4a")
+    run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/mix.m4a", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "copy", "-shortest", "video/dirisha-demo.mp4")
+else:
+    run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/music.m4a", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "copy", "-shortest", "video/dirisha-demo.mp4")
 print(f"video/dirisha-demo.mp4 {total:.1f}s", [round(d, 1) for d in durations])

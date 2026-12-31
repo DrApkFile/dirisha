@@ -18,4 +18,4 @@ This one asks for something we don't sell, with no number. Again, no guessing. D
 
 The crew never has to sign. They tap a reply, and it comes back to the driver in sign, on the same screen.
 
-We tested on eighty orders nobody tuned on, against the plain way of piping IRIS 5's words straight into a ticket. Dirisha got thirty-seven right first time, against twenty-five. Wrong tickets that slipped through with no question were cut in half, from sixteen to eight. And with two taps or fewer, seventy-eight percent were right, against twenty-five. The driver always gets the last word.
+We tested on a hundred and sixty orders nobody tuned on, against the plain way of piping IRIS 5's words straight into a ticket. Dirisha got eighty-three right first time, against sixty. Wrong tickets that slipped through with no question fell from twenty-four to thirteen. And with two taps or fewer, eighty-four percent were right, against thirty-four. No recognizer hears every sign, so the driver always gets the last word.
