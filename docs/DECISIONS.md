@@ -70,3 +70,12 @@ Also tried this round and not kept: one item per clip (on saved readings, one-it
 
 ## 27. A light check on the live camera, and a spelled sample (Dec 31, 16:00 UTC)
 Sign products guide the signer before they read (light, framing). Dirisha now checks the brightness of the live camera every 2 seconds in the browser (free, no Sign-Speak call) and says so when it is too dark or washed out. It never blocks an order. It cannot move any measured number, because every test clip is well lit; it is there for real lanes. The site's fourth sample is an avatar fingerspelling MILKSHAKE, with IRIS 5's recorded reading "Mykshake" (as filmed), so pressing it costs nothing.
+
+## 28. Asking on a number look-alike, rule frozen before the 160 unseen orders (Jan 1, 00:05 UTC)
+Kene asked to cut the wrong tickets that go through with no question. Tuned on the practice orders only (dev, test, fresh: 88 orders, saved readings, no Sign-Speak spend). Rules tried, in src/order/caution.ts:
+- count (ask when any other reading gives a different count): wrong-with-no-question 8 to 5, but right first time 49 to 38. Too costly.
+- countAlone (ask when no other reading backs the count): 8 to 5, right 49 to 42.
+- item (ask when another reading names a different item): 8 to 7, right 49 to 46.
+- lookalike (ask "how many?" when a line has no number word but has a word IRIS 5 returns for a signed number: see, sea, c, your, you're, for, to, too): 8 to 5, right first time unchanged at 49, extra questions on 3 of 88 orders, taps within 2 unchanged.
+- item + lookalike: 8 to 4, right 49 to 46.
+Frozen: lookalike alone, with exactly the word list above. Scored once on the 160 unseen orders after this entry is committed. Not switched on in the live site until Kene sees both numbers.

@@ -10,6 +10,7 @@ import { parseOrder as parseDec28 } from "./baseline/parse-dec28";
 import { addItem, dismissQuestion, removeLine, setQuantity, setSize } from "../src/order/edit";
 import { correctTranscript } from "../src/order/confusions";
 import { selectTranscript } from "../src/order/select";
+import { withCaution, type CautionRule } from "../src/order/caution";
 
 type Line = [string, number, string | null];
 interface Expected { id: string; text: string; lines: Line[]; questions: string[] }
@@ -19,7 +20,7 @@ const opt = (f: string, d: string) => { const i = args.indexOf(f); return i >= 0
 const model = opt("--model", "iris.5.glance");
 // --reads iris.5.glance,iris.5.glance@pad reads each clip that many ways and keeps the clearest reading.
 const readKeys = opt("--reads", model).split(",");
-const files = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && (args[i - 1] === "--model" || args[i - 1] === "--reads")));
+const files = args.filter((a, i) => !a.startsWith("--") && !(i > 0 && (args[i - 1] === "--model" || args[i - 1] === "--reads" || args[i - 1] === "--caution")));
 const [ordersPath, ...runPaths] = files;
 const expected = (JSON.parse(readFileSync(ordersPath!, "utf8")) as Expected[]).filter((o) => o.questions.length === 0);
 const texts = new Map<string, string>();          // first reading: what the plain baseline sees
@@ -76,7 +77,8 @@ for (const e of expected) {
   if (readKeys.some((k) => reads[k] == null)) { n--; continue; }
   // Same pick as the live site, which passes IRIS 5's confidence as the last tie-break.
   const sel = selectTranscript(readKeys.map((k) => ({ model: k, text: fix(reads[k]!), confidence: confs.get(e.id)?.[k] ?? null })));
-  const o = sel.order;
+  const caution = opt("--caution", "");
+  const o = caution ? withCaution(sel.order, readKeys.map((k) => fix(reads[k]!)), caution.split(",") as CautionRule[]) : sel.order;
   if (same(o, e)) first++;
   let d = drive(o, e);
   // --swap: when the readings disagree, the fix panel offers each other reading's ticket as one tap.
