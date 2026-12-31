@@ -24,7 +24,7 @@ for (const o of orders) {
   let ans = null, err: string | null = null; const t0 = Date.now();
   for (let a = 0; a < 6; a++) {
     try { const sig = AbortSignal.timeout(90_000); ans = V2 ? await readWithGroqV2(readings, key, model, sig) : await readWithGroq(readings, key, model, sig); err = null; break; }
-    catch (e: any) { err = String(e.message).slice(0, 200); if (e.name === "TimeoutError" || e.status === 429 || e.status >= 500) { await sleep(((e.retryAfter || 0) * 1000) || 4000 * (a + 1)); continue; } break; }
+    catch (e: any) { err = String(e.message).slice(0, 200); if (e.status === 429 && (e.retryAfter || 0) > 60) { console.log(`rate limited for ${e.retryAfter}s: ${err}`); break; } if (e.name === "TimeoutError" || e.status === 429 || e.status >= 500) { await sleep(((e.retryAfter || 0) * 1000) || 4000 * (a + 1)); continue; } break; }
   }
   const rec = { id: o.id, model, reader: V2 ? "v2" : "v1", readings, answer: ans, error: err, wall_ms: Date.now() - t0 };
   out.push(JSON.stringify(rec));
