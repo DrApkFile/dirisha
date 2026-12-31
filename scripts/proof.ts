@@ -10,29 +10,27 @@ const run = (cmd: string, env: Record<string, string> = {}) => execSync(cmd, { e
 const READS = "iris.5.glance,iris.5.glance@pad,iris.5.glance@padslow";
 
 const SETS = [
-  { name: "Set A (avatar 1)", orders: "eval/fresh2-orders.json", run: "eval/runs/fresh2-final.jsonl" },
-  { name: "Set A (avatar 3, never used for tuning)", orders: "eval/fresh2-orders.json", run: "eval/runs/fresh2s3-final.jsonl" },
-  { name: "Set B (avatar 1)", orders: "eval/fresh3-orders.json", run: "eval/runs/fresh3-final.jsonl" },
-  { name: "Set B (avatar 3, never used for tuning)", orders: "eval/fresh3-orders.json", run: "eval/runs/fresh3s3-final.jsonl" },
+  { name: "Set A (avatar v2-subject-2)", orders: "eval/fresh2-orders.json", run: "eval/runs/fresh2-final.jsonl" },
+  { name: "Set A (avatar v2-subject-3, never used for tuning)", orders: "eval/fresh2-orders.json", run: "eval/runs/fresh2s3-final.jsonl" },
+  { name: "Set B (avatar v2-subject-2)", orders: "eval/fresh3-orders.json", run: "eval/runs/fresh3-final.jsonl" },
+  { name: "Set B (avatar v2-subject-3, never used for tuning)", orders: "eval/fresh3-orders.json", run: "eval/runs/fresh3s3-final.jsonl" },
 ];
 type Row = { name: string; orders: string; run: string; n: number; plain: number; plainSilent: number; right: number; silent: number; asked: number; plainOrders: number; within2: number; within4: number; rightMods: number; plainMods: number };
 const rows: Row[] = [];
 for (const s of SETS) {
   const m = run(`npx tsx scripts/merge-eval.ts ${s.orders} ${s.run}`, { CAUTION: "lookalike" });
   const num = (re: RegExp) => { const x = m.match(re); if (!x) throw new Error(`no match ${re} in ${m}`); return x.slice(1).map(Number); };
-  const [n] = num(/(\d+) orders;/);
+  const n = num(/(\d+) orders;/)[0]!;
   const [plain, , plainSilent] = num(/plain\s+right (\d+) \((\d+)%\)\s+asked \d+\s+wrong-not-asked (\d+)/);
   const [right, , asked, silent] = num(/\+lookalike right (\d+) \((\d+)%\)\s+asked (\d+)\s+wrong-not-asked (\d+)/);
   const sim = run(`npx tsx scripts/simulate.ts ${s.orders} ${s.run} --reads ${READS} --swap --caution lookalike`);
   const [w2, po, w4] = sim.match(/at most 2 taps, no signing again: (\d+)\/(\d+); at most 4 taps: (\d+)/)!.slice(1).map(Number);
   const mod = run(`npx tsx scripts/score-modifiers.ts ${s.orders} ${s.run}`);
   const [rightMods, plainMods] = [Number(mod.match(/too (\d+);/)![1]), Number(mod.match(/plain \d+ -> (\d+)/)![1])];
-  rows.push({ ...s, n, plain, plainSilent, right: right!, silent: silent!, asked: asked!, plainOrders: po!, within2: w2!, within4: w4!, rightMods, plainMods });
+  rows.push({ ...s, n: n!, plain: plain!, plainSilent: plainSilent!, right: right!, silent: silent!, asked: asked!, plainOrders: po!, within2: w2!, within4: w4!, rightMods, plainMods });
 }
 const sum = (k: keyof Row) => rows.reduce((a, r) => a + (r[k] as number), 0);
 const T = { n: sum("n"), plain: sum("plain"), plainSilent: sum("plainSilent"), right: sum("right"), silent: sum("silent"), plainOrders: sum("plainOrders"), within2: sum("within2"), within4: sum("within4"), rightMods: sum("rightMods"), plainMods: sum("plainMods") };
-// Plain way within 2 taps: a wrong plain ticket means signing again, so only its right plain orders count.
-const plainW2 = Number(run(`npx tsx scripts/simulate.ts eval/fresh2-orders.json eval/runs/fresh2-final.jsonl --reads ${READS}`).match(/right (\d+)\/(\d+)/)![1]);
 const manifest = JSON.parse(readFileSync("eval/MANIFEST.json", "utf8"));
 const commit = run("git rev-parse HEAD").trim();
 const dateOf = (p: string) => run(`git log --format=%cI -1 --diff-filter=A -- ${p}`).trim() || run(`git log --format=%cI --reverse -- ${p}`).split("\n")[0]!;
@@ -41,7 +39,6 @@ const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 let plainRightOnPlainOrders = 0;
 for (const s of SETS) plainRightOnPlainOrders += Number(run(`npx tsx scripts/simulate.ts ${s.orders} ${s.run} --reads ${READS}`).match(/no questions\): right (\d+)\//)![1]);
-void plainW2;
 
 const ideas: [string, string, string][] = [
   ["Read each clip three ways (as filmed, with a still lead-in, slowed) and keep the clearest ticket", "Kept", "Newest 80 orders: 35 right first time read once, 46 with three readings"],
@@ -139,4 +136,4 @@ ${endpoints.map(([a, b, c]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${c.
 `;
 mkdirSync("public/proof", { recursive: true });
 writeFileSync("public/proof/index.html", html);
-console.log(JSON.stringify(T), "plainW2", plainRightOnPlainOrders);
+console.log(JSON.stringify(T), "plain right of plain orders", plainRightOnPlainOrders);
