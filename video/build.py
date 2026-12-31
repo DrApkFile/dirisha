@@ -6,7 +6,7 @@ VO = "video/VOICEOVER.md"
 data = json.load(open(f"{V}/marks.json"))
 t0, marks, frames = data["t0"], data["marks"], data["frames"]
 paras = [p.strip() for p in open(VO).read().split("\n\n") if p.strip()]
-names = ["hook", "problem", "sample1", "ticket", "swap", "confirm", "sample2", "tap", "sample3", "reply", "numbers"]
+names = ["hook", "problem", "sample1", "ticket", "swap", "confirm", "sample2", "tap", "sample3", "spell", "reply", "numbers"]
 assert len(paras) == len(names), (len(paras), len(names))
 WPS = 2.45
 # With an AI voiceover (video/voice.mjs), each scene lasts as long as its spoken paragraph plus a beat.

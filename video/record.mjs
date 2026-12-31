@@ -67,6 +67,14 @@ await page.locator("button.sample").nth(2).click();
 await page.waitForSelector(".ask", { timeout: 60000 });
 await scroll(".ask", "center");
 await pause(5000);
+await scroll(".app", "start");
+mark("spell");               // a spelled word: loose letters matched to the menu
+await page.locator("button.sample").nth(3).click();
+await page.waitForSelector("text=Spelled", { timeout: 60000 });
+await pause(3500);
+await scroll(".ask", "center");
+await page.getByRole("button", { name: "Large" }).click();
+await pause(3500);
 mark("reply");               // the crew answers in sign
 await scroll(".quick", "center");
 await page.getByRole("button", { name: "Please drive to the first window." }).click();

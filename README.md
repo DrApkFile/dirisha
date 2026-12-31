@@ -74,6 +74,20 @@ Where the gain comes from (all engineering around IRIS 5, not a different model)
 2. **Ask, never guess.** A plural item with no number gets "How many?" with number buttons; an off-menu word gets the menu as buttons plus "Not an item".
 3. **Fix one slot.** At the read-back the driver can tap minus, plus, a size, Remove, or add a missing item, instead of signing everything again. When the three readings made different tickets, each other reading is offered as one tap ("2 Cheeseburger, 1 large Fries").
 
+**Engineering borrowed from other sign products, each measured.** We looked at how other sign-language products work around their recognizers and tried each idea that fits Dirisha:
+
+| Idea, and where it comes from | What we built | What it did |
+|---|---|---|
+| A vocabulary limited to the job (SignAll builds a sign database for each deployment) | Every reading is matched only to the 12-item menu | The base of every number above |
+| Re-reading from more than one view (SignAll uses several cameras) | Three readings of each clip, side by side | 35 to 46 right first time on the newest 80 |
+| More views still | Seven readings | 47 of 80: not worth 2.3 times the cost |
+| Whole sentences, not word by word (SignAll) | Kept whole-order clips | One item per clip would be worse: one-item phrases were read right only 46 to 56% of the time |
+| A spoken-style running start for the recognizer | A signed greeting before each order, cut out of the reading afterwards | 17 of 40 practice orders alone, against 19: not kept |
+| Fingerspelling for names a recognizer misses (Google's fingerspelling work targets names and addresses) | "Ask the driver to spell it" on the live camera; letters matched only to the menu | 15 of 18 spelled words right, 3 no match, 0 wrong (5 of 6 on words held back while building) |
+| Tap to choose when signing fails (sign kiosks take touch input) | Menu buttons on every question | Part of the 84% right within 2 taps |
+| Checking the picture before reading (capture guidance) | A free light check on the live camera | Can't move these numbers: every test clip is well lit |
+| Per-signer calibration (SignAll) | Not built: our learned table of IRIS 5's mix-ups gave no gain, and learning from a driver's signing on the spot is close to the hackathon's rule against training on Sign-Speak outputs |
+
 Earlier sets, same scoring (right / asked / wrong, not asked). On the fresh 24 Dirisha let one more wrong ticket through than the plain way; every one of those still goes to the signed read-back:
 
 | Set | Plain way | Dirisha |
