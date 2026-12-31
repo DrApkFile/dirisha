@@ -33,8 +33,33 @@ const FILTERS = {
   // More contrast and sharper edges, for dark clothes on a dark backdrop.
   sharppad: "eq=contrast=1.25:brightness=0.04,unsharp=5:5:1.0,tpad=start_duration=0.5:start_mode=clone:stop_duration=0.5:stop_mode=clone",
 };
-function prepare(path, variant) {
+// Carrier: a short clip of the avatar signing a greeting, put in front of the order. IRIS 5 is built for
+// sentences of 10 to 20 seconds and loses the first sign of a clip; a carrier gives it a running start and
+// sentence context, the way speech systems prime a recogniser. Made once per avatar, then kept.
+const CARRIER_TEXT = process.env.CARRIER_TEXT || "Hello, I am ordering food.";
+const CARRIER_AVATAR = process.env.CARRIER_AVATAR || "v2-subject-2";
+async function carrierFile() {
+  const f = `eval/carriers/${CARRIER_AVATAR}.mp4`;
+  try { await readFile(f); return f; } catch {}
+  await mkdir("eval/carriers", { recursive: true });
+  const key = `dirisha-carrier-${CARRIER_AVATAR}-${CARRIER_TEXT}`.replace(/[^A-Za-z0-9-]/g, "-").slice(0, 120);
+  const { json: job } = await getJson(`${API}/sign/generations`, { method: "POST", headers: { ...auth, "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify({ model: "slg.3.md", input: { text: CARRIER_TEXT }, avatar: CARRIER_AVATAR }) });
+  for (let i = 0; i < 120; i++) {
+    const { json: g } = await getJson(`${API}/sign/generations/${job.id}`, { headers: auth });
+    if (g.status === "completed") { const b = Buffer.from(await (await fetch(g.output.url)).arrayBuffer()); await writeFile(f, b); console.log("carrier made", CARRIER_AVATAR, b.length); return f; }
+    if (g.status === "failed") throw new Error("carrier failed");
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  throw new Error("carrier timed out");
+}
+async function prepare(path, variant) {
   if (variant === "raw") return readFile(path);
+  if (variant === "carrier") {
+    const c = await carrierFile();
+    const out = `/tmp/carrier-${path.replace(/\W/g, "_")}.mp4`;
+    execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", c, "-i", path, "-filter_complex", "[0:v]fps=30,scale=668:512,setsar=1[a];[1:v]fps=30,scale=668:512,setsar=1,tpad=start_duration=0.3:start_mode=clone:stop_duration=0.5:stop_mode=clone[b];[a][b]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out]);
+    return readFile(out);
+  }
   const out = `/tmp/${variant}-${path.replace(/\W/g, "_")}.mp4`;
   execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", path, "-vf", `${FILTERS[variant]},scale=trunc(iw/2)*2:trunc(ih/2)*2`, "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out]);
   return readFile(out);

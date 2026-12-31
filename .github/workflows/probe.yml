@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "auth | contract | loopback | samples | schema | eval | clips | human | record | latency | video | llm | usage | prerender"
+        description: "auth | contract | loopback | samples | schema | eval | clips | human | record | latency | video | llm | usage | prerender | fingerspell"
         required: true
         default: auth
       set:
@@ -192,6 +192,13 @@ jobs:
         if: inputs.task == 'record'
         env:
           SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+      - name: Fingerspelling probe
+        if: inputs.task == 'fingerspell'
+        env:
+          SIGN_SPEAK_API_KEY: ${{ secrets.SIGN_SPEAK_API_KEY }}
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          node scripts/fs-probe.mjs
       - name: Sign the sample replies once
         if: inputs.task == 'prerender'
         env:
@@ -200,7 +207,7 @@ jobs:
           npm ci --no-audit --no-fund
           npx tsx scripts/prerender.ts
       - name: Keep the results
-        if: always() && (inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency' || inputs.task == 'llm' || inputs.task == 'prerender')
+        if: always() && (inputs.task == 'eval' || inputs.task == 'human' || inputs.task == 'record' || inputs.task == 'latency' || inputs.task == 'llm' || inputs.task == 'prerender' || inputs.task == 'fingerspell')
         run: |
           git config user.name "DrApkFile"
           git config user.email "DrApkFile@users.noreply.github.com"
