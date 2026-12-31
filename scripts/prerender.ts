@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { correctTranscript } from "../src/order/confusions";
 import { answerQuantity, answerSize, askFor, parseOrder, readBack, type ParsedOrder } from "../src/order/parse";
 import { QUICK_REPLIES, SAMPLES } from "../src/samples";
+import { matchSpelled } from "../src/order/spell";
+import { MENU } from "../src/order/menu";
 
 const API = "https://api.sign-speak.com/v1";
 const KEY = (process.env.SIGN_SPEAK_API_KEY ?? "").trim();
@@ -28,6 +30,13 @@ function texts(): string[] {
     });
   };
   for (const s of SAMPLES) {
+    if (s.spell) {
+      const r = rec.samples[s.id];
+      const m = r?.text ? matchSpelled(r.text) : null;
+      const item = m ? MENU.find((x) => x.id === m.itemId) : null;
+      if (item) addOrder(parseOrder(`one ${item.aliases[0]}`));
+      continue;
+    }
     for (const v of ["", "-pad", "-padslow"]) {
       const r = rec.samples[`${s.id}${v}`];
       if (r?.status !== "completed" || !r.text) continue;

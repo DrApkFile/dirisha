@@ -5,6 +5,7 @@ import { addItem, dismissQuestion, removeLine, setQuantity, setSize } from "./or
 import { answerItem, answerQuantity, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
 import { MENU, isSized, priceOf, type Size } from "./order/menu";
 import { openLaneCall, type LaneCall } from "./realtime/laneCall";
+import { checkFrame } from "./realtime/framing";
 import type { Segment } from "./realtime/events";
 import { QUICK_REPLIES, SAMPLES, type Sample } from "./samples";
 import { matchSpelled } from "./order/spell";
@@ -110,6 +111,14 @@ export function App() {
   }, []);
   useEffect(() => () => void call.current?.hangUp(), []);
   useEffect(() => { orderRef.current = order; }, [order]);
+  // While the window is open, check the light every 2 seconds and tell the driver if it would help.
+  const [lightHint, setLightHint] = useState<string | null>(null);
+  useEffect(() => {
+    if (callState !== "live") return;
+    const canvas = document.createElement("canvas");
+    const t = setInterval(() => { const v = driverVideo.current; const c = v ? checkFrame(v, canvas) : null; setLightHint(c?.hint ?? null); }, 2000);
+    return () => { clearInterval(t); setLightHint(null); };
+  }, [callState]);
 
   const take = useCallback((h: Heard) => {
     // The crew's own correction is taken as typed; IRIS 5's text first gets its known mix-ups undone.
@@ -379,6 +388,7 @@ export function App() {
           ) : (
             <div className="samples">
               <p className="lead">Sign your order to the camera. Dirisha starts reading when you start signing toward it and stops when you stop. No button to hold.</p>
+              {lightHint && <p className="ok" role="status">{lightHint}</p>}
               {callState === "off" || callState === "ended" ? (
                 <button className="primary big" onClick={() => void openWindow()}>Open the window</button>
               ) : (
