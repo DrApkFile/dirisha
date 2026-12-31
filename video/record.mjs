@@ -73,7 +73,7 @@ await page.locator("button.sample").nth(3).click();
 await page.waitForSelector("text=Spelled", { timeout: 60000 });
 await pause(3500);
 await scroll(".ask", "center");
-await page.getByRole("button", { name: "Large" }).click();
+await page.getByRole("button", { name: "Large", exact: true }).click();
 await pause(3500);
 mark("reply");               // the crew answers in sign
 await scroll(".quick", "center");
