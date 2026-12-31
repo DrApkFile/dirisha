@@ -27,6 +27,10 @@
     "You ordered 3 chicken sandwiches. Your total is $19.47. Did you mean veggie wrap?": "/samples/replies/8db84f0cd944454c.mp4",
     "Did you mean veggie wrap?": "/samples/replies/95a5384e6f67b8b4.mp4",
     "You ordered one chicken sandwich. Your total is $6.49. Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.": "/samples/replies/84532b3732f9c39d.mp4",
-    "Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.": "/samples/replies/8cd75ccb0abf9cd6.mp4"
+    "Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.": "/samples/replies/8cd75ccb0abf9cd6.mp4",
+    "What size milkshake: small, medium or large?": "/samples/replies/927d92412b3ee1ed.mp4",
+    "You ordered one small milkshake. Your total is $2.99. Is that right?": "/samples/replies/7bb88d0f30a2df00.mp4",
+    "You ordered one medium milkshake. Your total is $3.49. Is that right?": "/samples/replies/5c22f34e17d5b2c4.mp4",
+    "You ordered one large milkshake. Your total is $3.99. Is that right?": "/samples/replies/628cc18b3698b751.mp4"
   }
 }

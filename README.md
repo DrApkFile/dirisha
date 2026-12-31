@@ -61,7 +61,7 @@ Sign-Speak's avatar signs each order, IRIS 5 reads it back, and Dirisha's order 
 | 160 unseen orders, IRIS 5 glance | Plain way | Dirisha | Change |
 |---|---|---|---|
 | Ticket right first time | 60 (38%) | **83 (52%)** | +14 points |
-| Wrong ticket, no question asked | 24 (15%) | **13 (8%)** | about half |
+| Wrong ticket, no question asked | 24 (15%) | **11 (7%)** | less than half |
 | Plain orders right with at most 2 taps, no signing again | 44 of 128 (34%) | **107 of 128 (84%)** | +50 points |
 | Plain orders right with at most 4 taps | 44 of 128 | **126 of 128 (98%)** | |
 
@@ -86,6 +86,7 @@ Where the gain comes from (all engineering around IRIS 5, not a different model)
 | A spoken-style running start for the recognizer | A signed greeting before each order, cut out of the reading afterwards | 17 of 40 practice orders alone, against 19: not kept |
 | Fingerspelling for names a recognizer misses (Google's fingerspelling work targets names and addresses) | "Ask the driver to spell it" on the live camera; letters matched only to the menu | 15 of 18 spelled words right, 3 no match, 0 wrong (5 of 6 on words held back while building) |
 | Tap to choose when signing fails (sign kiosks take touch input) | Menu buttons on every question | Part of the 84% right within 2 taps |
+| Asking "how many?" when a word IRIS 5 uses for a signed number ("see" for "two") stands where the count should be | Tuned on practice orders only, then scored once | Wrong with no question 13 to 11 on the 160 unseen orders; right first time unchanged; 2 of 160 orders get one extra question |
 | Checking the picture before reading (capture guidance) | A free light check on the live camera | Can't move these numbers: every test clip is well lit |
 | Per-signer calibration (SignAll) | Not built: our learned table of IRIS 5's mix-ups gave no gain, and learning from a driver's signing on the spot is close to the hackathon's rule against training on Sign-Speak outputs |
 

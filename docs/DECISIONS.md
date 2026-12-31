@@ -79,3 +79,5 @@ Kene asked to cut the wrong tickets that go through with no question. Tuned on t
 - lookalike (ask "how many?" when a line has no number word but has a word IRIS 5 returns for a signed number: see, sea, c, your, you're, for, to, too): 8 to 5, right first time unchanged at 49, extra questions on 3 of 88 orders, taps within 2 unchanged.
 - item + lookalike: 8 to 4, right 49 to 46.
 Frozen: lookalike alone, with exactly the word list above. Scored once on the 160 unseen orders after this entry is committed. Not switched on in the live site until Kene sees both numbers.
+
+Result on the 160 unseen orders (scored once): wrong with no question 13 to 11; right first time 83 to 83; right within 2 taps 107 of 128 to 107 of 128; extra questions on 2 of 160 orders. Kene chose to switch it on (Jan 1, 00:19 Lagos); LIVE_RULES is now ["lookalike"].
