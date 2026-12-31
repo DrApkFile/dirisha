@@ -81,3 +81,18 @@ Kene asked to cut the wrong tickets that go through with no question. Tuned on t
 Frozen: lookalike alone, with exactly the word list above. Scored once on the 160 unseen orders after this entry is committed. Not switched on in the live site until Kene sees both numbers.
 
 Result on the 160 unseen orders (scored once): wrong with no question 13 to 11; right first time 83 to 83; right within 2 taps 107 of 128 to 107 of 128; extra questions on 2 of 160 orders. Kene chose to switch it on (Jan 1, 00:19 Lagos); LIVE_RULES is now ["lookalike"].
+
+## 29. A pasted list of IRIS 5 ideas, checked (Jan 1, 00:45 UTC)
+Kene pasted a list of ideas for 80% right first time. Each was checked against the live contract (openapi.json, asyncapi.json) and our saved readings:
+- Model choice: iris.5.glimpse, glance, view and gaze all exist. Glimpse is the fast preview model (the live camera already uses it for the running caption). On the 88 practice orders read once, glance got 38 right, view 37; gaze 25 of 64 against glance 28. View as a fourth reading added nothing. No change.
+- "single_recognition_mode": not in the live contract. A translation takes model, input, hint, response_format and language only. Not testable.
+- Per-region log confidence to exponentiate: not in the contract. There is one confidence for the whole clip, described as not calibrated, with no per-segment scores; it sits near 0.99 on wrong text (PRD-DELTA). Not usable.
+- slr-continuous with sign activity detection: both are real previews for the live camera only, which already uses sign activity detection. They can't be scored on recorded clips.
+- A synonym map from English glosses: the menu already maps coke, soda and pop to cola, chips to fries and so on. On the practice orders, none of the 17 phrases Dirisha couldn't match was a synonym ("please stop by on saturday" for "one medium milkshake"), so a bigger map has nothing to catch.
+- Fingerspelled names matched by edit distance: built Dec 31 (decision 26).
+- A language model filling a menu schema: tested Dec 31 with Groq, no gain (decision 23).
+- Cropping to the driver: tested as the zoom reading, no gain (decision 25).
+- Order-state priors: Dirisha's questions already offer only the right kind of item as buttons. The orders left wrong are missing or misheard numbers, which priors on item type cannot fix.
+- Live echo of each phrase: already there (running caption under the driver's camera).
+- A box showing where to sign: added to the live camera. It cannot move any measured number.
+GitHub Actions stopped starting jobs at 23:30 UTC on Dec 31 (the account's Actions spending), so no new IRIS 5 test could be run from here after that.

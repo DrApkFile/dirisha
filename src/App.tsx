@@ -363,6 +363,7 @@ export function App() {
             <figure className="screen">
               <video ref={driverVideo} playsInline muted loop={mode === "sample"} aria-label="Signer" />
               {mode === "sample" && !sample && <div className="placeholder">Press a sample order to play a signed order here</div>}
+              {mode === "live" && callState === "live" && <div className="signbox" aria-hidden="true"><span>Keep your hands inside the box</span></div>}
               <span className="chip">{mode === "sample" ? "Signed by Sign-Speak's avatar" : signingNow ? "● Signing" : callState === "off" || callState === "ended" ? "Camera off" : "Camera on"}</span>
               {(interim || heard) && <p className="caption">{interim || heard?.text}</p>}
             </figure>
