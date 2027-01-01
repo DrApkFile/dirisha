@@ -14,7 +14,7 @@ Open **https://dirisha-orcin.vercel.app** (no sign-in, no camera needed) and sta
 
 1. Press **Two cheeseburgers and large fries**. Sign-Speak's avatar signs the order and IRIS 5's answer appears at once (recorded earlier; press **Run it live now** to send the clip to IRIS 5 yourself, about 15 seconds).
 2. The crew screen shows the ticket and the total. Press **Sign the order back**, then **Driver signed yes**, then **Send to kitchen**. The kitchen button stays off until the driver has seen the order signed back.
-3. Press **Burger, no onions, and a coke (no size)**. IRIS 5 heard "for burgers", so Dirisha asks how many and what size instead of guessing. Tap **1**, then **Medium**.
+3. Press **Burger, no onions, and a coke (no size)**. The burger goes on the ticket with "no onion", and the driver never said a size for the coke, so Dirisha asks instead of guessing. Tap **Medium**.
 4. Press **Something not on the menu**. Dirisha asks, and offers the closest thing it sells.
 5. Press **A drink spelled letter by letter**. The avatar fingerspells M-I-L-K-S-H-A-K-E, IRIS 5 hears "Mykshake", and Dirisha matches the letters only against the menu: milkshake. Tap a size.
 
