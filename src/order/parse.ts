@@ -20,7 +20,9 @@ export type Question =
   | { readonly kind: "needs_size"; readonly heard: string; readonly itemId: string; readonly name: string }
   | { readonly kind: "ambiguous_item"; readonly heard: string; readonly options: readonly string[] }
   /** A plural item with no count ("chicken nuggets", "cones"): IRIS 5 often drops the number, so ask. */
-  | { readonly kind: "needs_quantity"; readonly heard: string; readonly itemId: string; readonly name: string; readonly size: Size | null };
+  | { readonly kind: "needs_quantity"; readonly heard: string; readonly itemId: string; readonly name: string; readonly size: Size | null }
+  /** "no vegetables" on a burger: the word after "no" or "extra" is not something this item has, so ask which. */
+  | { readonly kind: "needs_modifier"; readonly heard: string; readonly itemId: string; readonly name: string; readonly mode: "without" | "extra"; readonly options: readonly string[] };
 
 export interface ParsedOrder {
   readonly lines: readonly TicketLine[];
@@ -368,6 +370,8 @@ export function askFor(q: Question): string {
       return "Sorry, one part of your order is not on our menu. Please sign it again or point at the menu.";
     case "needs_quantity":
       return `How many ${plural(q.name.replace(/ \(\d+\)$/, "").toLowerCase())}?`;
+    case "needs_modifier":
+      return `${q.mode === "without" ? "No" : "Extra"} what on the ${q.name.replace(/ \(\d+\)$/, "").toLowerCase()}?`;
   }
 }
 
@@ -432,6 +436,56 @@ export function answerQuantity(order: ParsedOrder, questionIndex: number, quanti
   const heard = `${quantity} ${q.heard}`;
   if (isSized(item) && q.size === null) questions = [...rest, { kind: "needs_size", heard, itemId: item.id, name: item.name }];
   else lines = [...order.lines, { ...lineFor(item, quantity, q.size, q.heard), ...readModifiers(q.heard.split(" "), item) }];
+  const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
+  return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
+}
+
+const NEGATE = new Set(["no", "without", "hold"]);
+const ADD = new Set(["extra", "more", "double"]);
+/** Words that can follow "no" without naming a topping ("no thank you", "no problem"). */
+const NOT_A_TOPPING = new Set(["thank", "thanks", "problem", "worries", "worry", "one", "more", "i", "you", "it", "that", "please", "way", "sir", "maam", "need", "rush", "hurry"]);
+
+/**
+ * Finds "no X" / "extra X" where X is not something that item has ("no vegetables" on a burger), so the
+ * ticket would silently drop what the driver asked for. Returns one entry per such phrase, tied to the
+ * item of its own clause, or of the clause before it for a clause that is only "no X".
+ */
+export function unclearModifiers(text: string): { itemId: string; heard: string; mode: "without" | "extra" }[] {
+  const out: { itemId: string; heard: string; mode: "without" | "extra" }[] = [];
+  let lastItem: MenuItem | null = null;
+  for (const clause of splitClauses(text)) {
+    const words = nearMisses(clause.split(" ").filter((w) => w.length > 0));
+    const hits = findItems(words);
+    const item = hits.length === 1 ? hits[0]!.item : hits.length === 0 ? lastItem : null;
+    if (hits.length === 1) lastItem = hits[0]!.item;
+    if (!item) continue;
+    const allowed = new Set(item.modifiable ?? []);
+    const itemWords = new Set(item.aliases.flatMap((a) => a.split(" ")));
+    for (let i = 0; i < words.length - 1; i++) {
+      const mode = NEGATE.has(words[i]!) ? "without" : ADD.has(words[i]!) ? "extra" : null;
+      if (!mode) continue;
+      const next = words[i + 1]!;
+      const target = singular(next);
+      if (allowed.has(target) || NOT_A_TOPPING.has(next) || next in SIZE_WORDS || itemWords.has(target) || /^\d+$/.test(next) || next in NUMBER_WORDS) continue;
+      if (findItems(words.slice(i + 1)).some((h) => h.start === 0)) continue; // "no, a burger": a new item, not a topping
+      if ((item.modifiable ?? []).length === 0) continue;
+      out.push({ itemId: item.id, heard: `${words[i]} ${next}`, mode });
+    }
+  }
+  return out;
+}
+
+/** The driver tapped which topping "no ..." meant; it goes on the first line of that item. Null means nothing. */
+export function answerModifier(order: ParsedOrder, questionIndex: number, modifier: string | null): ParsedOrder {
+  const q = order.questions[questionIndex];
+  if (!q || q.kind !== "needs_modifier") return order;
+  const questions = order.questions.filter((_, i) => i !== questionIndex);
+  const lines = order.lines.map((l) => ({ ...l }));
+  const i = lines.findIndex((l) => l.itemId === q.itemId);
+  if (modifier && i >= 0) {
+    const l = lines[i]!;
+    lines[i] = q.mode === "without" ? { ...l, without: [...l.without, modifier] } : { ...l, extra: [...l.extra, modifier] };
+  }
   const total = lines.reduce((sum, l) => sum + l.lineTotal, 0);
   return { lines, questions, total, complete: questions.length === 0 && lines.length > 0 };
 }

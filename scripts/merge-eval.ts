@@ -25,11 +25,12 @@ for (const e of orders) {
   n++;
   const texts = rs.map((r: any) => r.text as string);
   add("plain", parseDec28(texts[0]!), e);
-  const picked = selectTranscript(texts.map((t, i) => ({ model: KEYS[i]!, text: t, confidence: rs[i].confidence ?? null }))).order;
+  const sel = selectTranscript(texts.map((t, i) => ({ model: KEYS[i]!, text: t, confidence: rs[i].confidence ?? null })));
+  const picked = sel.order;
   add("pick", picked, e);
   // CAUTION=count,item,lookalike: ask on slots where the readings disagree (src/order/caution.ts).
   for (const set of (process.env.CAUTION ?? "").split(";").filter(Boolean)) {
-    const c = withCaution(picked, texts, set.split(",") as CautionRule[]);
+    const c = withCaution(picked, texts, set.split(",") as CautionRule[], sel.chosen.text);
     add(`+${set}`, c, e);
     if (c.questions.length > picked.questions.length) extra[set] = (extra[set] ?? 0) + 1;
     if (key(picked) === want(e) && key(c) !== want(e)) lost[set] = (lost[set] ?? 0) + 1;

@@ -78,7 +78,7 @@ for (const e of expected) {
   // Same pick as the live site, which passes IRIS 5's confidence as the last tie-break.
   const sel = selectTranscript(readKeys.map((k) => ({ model: k, text: fix(reads[k]!), confidence: confs.get(e.id)?.[k] ?? null })));
   const caution = opt("--caution", "");
-  const o = caution ? withCaution(sel.order, readKeys.map((k) => fix(reads[k]!)), caution.split(",") as CautionRule[]) : sel.order;
+  const o = caution ? withCaution(sel.order, readKeys.map((k) => fix(reads[k]!)), caution.split(",") as CautionRule[], sel.chosen.text) : sel.order;
   if (same(o, e)) first++;
   let d = drive(o, e);
   // --swap: when the readings disagree, the fix panel offers each other reading's ticket as one tap.

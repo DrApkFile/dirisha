@@ -104,3 +104,8 @@ GitHub Actions stopped starting jobs at 23:30 UTC on Dec 31 (the account's Actio
 - The README's right-first-time count checks items, numbers and sizes. Counting "no X" and "extra X" too, measured once on the 160 unseen orders: Dirisha 81 (not 83), plain way 60.
 - Gaze toward a menu board and repeat-customer profiles (licence plate or app): no test data, and both track people; not built.
 - Numbered menu: the menu list shows #1 to #12 and the parser reads "number 3" or "#3" as the third item. Unseen-order results unchanged (83, 11 wrong with no question).
+
+## 31. Asking "no what?", rule frozen before the 160 unseen orders (Jan 1, 01:45 UTC)
+When the word after "no", "without", "hold", "extra" or "more" is not something that item has ("three burgers with no vegetables"), Dirisha used to drop it and send the ticket without the change. The rule (src/order/caution.ts "modifier", src/order/parse.ts unclearModifiers) asks "No what on the burger?" with that item's toppings as buttons. It skips "no thank you"-style words, sizes, numbers and a new menu item ("no, a cheeseburger").
+Practice orders only (88): it fired on 1 order. Counting "no X" changes, wrong with no question 7 to 6 and right first time 47 to 47. Counting items, numbers and sizes only, right first time 49 to 48 (that order had the right items but the wrong topping, and now gets a question).
+Frozen: lookalike + modifier, exactly as committed here. Scored once on the 160 unseen orders after this commit. Not switched on in the live site until Kene sees both numbers.

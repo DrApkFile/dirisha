@@ -3,9 +3,9 @@
 // picked ticket can be wrong with nothing on screen to say so. These rules turn that slot into a question.
 // No model decides: each rule compares tickets made by Dirisha's own parser.
 import { MENU } from "./menu";
-import { parseOrder, type ParsedOrder, type Question, type TicketLine } from "./parse";
+import { parseOrder, unclearModifiers, type ParsedOrder, type Question, type TicketLine } from "./parse";
 
-export type CautionRule = "count" | "countAlone" | "item" | "lookalike";
+export type CautionRule = "count" | "countAlone" | "item" | "lookalike" | "modifier";
 
 /** Words IRIS 5 returns in place of a signed number (SEE for TWO and the like), seen in practice orders. */
 const NUMBER_LOOKALIKES = new Set(["see", "sea", "c", "your", "you're", "for", "to", "too"]);
@@ -38,7 +38,7 @@ function rebuild(lines: TicketLine[], questions: Question[]): ParsedOrder {
  * Takes the picked ticket and the texts of every reading, and returns the ticket with a question on each slot
  * the rules doubt. A slot already asked about is left alone.
  */
-export function withCaution(picked: ParsedOrder, readings: readonly string[], rules: readonly CautionRule[]): ParsedOrder {
+export function withCaution(picked: ParsedOrder, readings: readonly string[], rules: readonly CautionRule[], pickedText?: string): ParsedOrder {
   if (rules.length === 0) return picked;
   const others = readings.map((t) => parseOrder(t));
   const lines: TicketLine[] = [];
@@ -75,6 +75,14 @@ export function withCaution(picked: ParsedOrder, readings: readonly string[], ru
       }
     }
     if (doubt) questions.push(doubt); else lines.push(l);
+  }
+  if (rules.includes("modifier") && pickedText) {
+    // "no vegetables" on a burger: ask which topping, rather than drop it. Only for items still on the ticket.
+    for (const u of unclearModifiers(pickedText)) {
+      const item = MENU.find((m) => m.id === u.itemId)!;
+      if (!lines.some((l) => l.itemId === u.itemId)) continue;
+      questions.push({ kind: "needs_modifier", heard: u.heard, itemId: u.itemId, name: item.name, mode: u.mode, options: item.modifiable ?? [] });
+    }
   }
   return rebuild(lines, questions);
 }
