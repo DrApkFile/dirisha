@@ -69,17 +69,12 @@ for i, p in enumerate(paras):
     cursor += durations[i]
 open(f"{V}/subs.ass", "w").write("\n".join(ass) + "\n")
 
-# Original music made here (a slow four-chord pad), so nothing is copyrighted.
-chords = [(261.63, 329.63, 392.00), (220.00, 261.63, 329.63), (174.61, 220.00, 261.63), (196.00, 246.94, 293.66)]
-bar = 4.0
-expr = []
-for k, (a, b, c) in enumerate(chords):
-    cond = f"between(mod(t,{bar*4}),{k*bar},{(k+1)*bar})"
-    expr.append(f"{cond}*(sin(2*PI*{a}*t)+sin(2*PI*{b}*t)+0.8*sin(2*PI*{c}*t)+0.5*sin(2*PI*{a/2}*t))")
-aexpr = f"0.05*(0.6+0.4*sin(2*PI*t/{bar}))*({'+'.join(expr)})"
-run("ffmpeg", "-y", "-f", "lavfi", "-i", f"aevalsrc={aexpr.replace(',', chr(92) + ',')}:s=44100:d={total:.2f}", "-af", f"lowpass=f=1800,aecho=0.8:0.7:60:0.3,afade=t=in:d=2,afade=t=out:st={total-3:.2f}:d=3", "-c:a", "aac", "-b:a", "160k", f"{V}/music.m4a")
+# Original music made here (video/music.py: an 84 BPM loop in C with pad, arpeggio, kick and shaker),
+# so nothing in the video is someone else's copyrighted music.
+run("python3", "video/music.py", f"{total:.2f}", f"{V}/music.wav")
 if vo:
-    # Each paragraph starts 0.2 s into its scene; the music dips under the voice (sidechain ducking).
+    # Each paragraph starts 0.2 s into its scene. The music dips about 10 dB under the voice (sidechain ducking),
+    # keyed 0.35 s early so it is already down when a line starts. Measured: voice 19 dB over the music (median).
     ins, parts, start = [], [], 0.0
     for i in range(len(names)):
         ins += ["-i", f"{V}/vo_{i}.wav"]
@@ -87,10 +82,10 @@ if vo:
         parts.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms}[v{i}]")
         start += durations[i]
     n = len(names)
-    graph = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,apad=whole_dur={total:.2f},asplit=2[voice][key];" + \
-        f"[{n}:a]volume=1.6[mus];[mus][key]sidechaincompress=threshold=0.015:ratio=10:attack=15:release=450[duck];[voice][duck]amix=inputs=2:normalize=0,alimiter=limit=0.95[mix]"
-    run("ffmpeg", "-y", *ins, "-i", f"{V}/music.m4a", "-filter_complex", graph, "-map", "[mix]", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", f"{V}/mix.m4a")
+    graph = ";".join(parts) + ";" + "".join(f"[v{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,apad=whole_dur={total:.2f},asplit=2[voice][kk];" + \
+        f"[{n}:a]volume=-3dB[mus];[kk]atrim=start=0.35,asetpts=PTS-STARTPTS,apad[key];[mus][key]sidechaincompress=threshold=0.015:ratio=6:attack=30:release=800:knee=4[duck];[voice][duck]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[mix]"
+    run("ffmpeg", "-y", *ins, "-i", f"{V}/music.wav", "-filter_complex", graph, "-map", "[mix]", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", f"{V}/mix.m4a")
     run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/mix.m4a", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "copy", "-shortest", "video/dirisha-demo.mp4")
 else:
-    run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/music.m4a", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "copy", "-shortest", "video/dirisha-demo.mp4")
+    run("ffmpeg", "-y", "-i", f"{V}/silent.mp4", "-i", f"{V}/music.wav", "-vf", f"ass={V}/subs.ass", "-c:v", "libx264", "-crf", "21", "-preset", "medium", "-c:a", "aac", "-b:a", "160k", "-shortest", "video/dirisha-demo.mp4")
 print(f"video/dirisha-demo.mp4 {total:.1f}s", [round(d, 1) for d in durations])
