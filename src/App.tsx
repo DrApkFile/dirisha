@@ -594,6 +594,7 @@ export function App() {
       {error && <p className="error" role="alert">{error}</p>}
       <footer>
         Built for counters with no signing staff, not to replace interpreters. IRIS 5 turns signing into English; Dirisha's own code turns English into a ticket and never guesses an item, size or amount.
+        {" "}<a href="/proof">How we measured it</a>
       </footer>
     </div>
   );

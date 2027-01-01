@@ -8,6 +8,8 @@
 
 ## Try it in 30 seconds
 
+Every number below can be checked at **https://dirisha-orcin.vercel.app/proof** (rebuilt from the saved runs by `scripts/proof.ts`).
+
 Open **https://dirisha-orcin.vercel.app** (no sign-in, no camera needed) and stay on **Sample orders**.
 
 1. Press **Two cheeseburgers and large fries**. Sign-Speak's avatar signs the order and IRIS 5's answer appears at once (recorded earlier; press **Run it live now** to send the clip to IRIS 5 yourself, about 15 seconds).
