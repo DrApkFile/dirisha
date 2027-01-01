@@ -17,20 +17,20 @@ header a{font-size:14px}
 </style></head><body><main>
 <header><a href="/">← Back to Dirisha</a></header>
 <h1>How Dirisha's numbers were measured</h1>
-<p class="sub">Every number on this page was recomputed from the saved runs in the public repo by <a href="https://github.com/DrApkFile/dirisha/blob/main/scripts/proof.ts">scripts/proof.ts</a>, at commit <a href="https://github.com/DrApkFile/dirisha/commit/2f52a0dae1fb7bb193214945e08d61c398b96b5a"><code>2f52a0d</code></a>. Nothing here is typed in by hand.</p>
+<p class="sub">Every number on this page was recomputed from the saved runs in the public repo by <a href="https://github.com/DrApkFile/dirisha/blob/main/scripts/proof.ts">scripts/proof.ts</a>, at commit <a href="https://github.com/DrApkFile/dirisha/commit/28616b8122a0946f9f9502b2020cec84d8dc12d5"><code>28616b8</code></a>. Nothing here is typed in by hand.</p>
 
 <h2>Results on 160 orders nobody tuned on</h2>
 <div class="cards">
-<div class="card"><div class="big">83 vs 60</div><div class="lbl">tickets right first time (52% vs 38%)</div></div>
+<div class="card"><div class="big">81 vs 60</div><div class="lbl">tickets right first time (51% vs 38%), counting every item, number, size and “no X”</div></div>
 <div class="card"><div class="big">11 vs 24</div><div class="lbl">wrong tickets with no question asked</div></div>
 <div class="card"><div class="big">84% vs 34%</div><div class="lbl">plain orders right within 2 taps, no signing again (107 vs 44 of 128)</div></div>
-<div class="card"><div class="big">81 vs 60</div><div class="lbl">right first time counting “no pickles”-style changes too</div></div>
+<div class="card"><div class="big">81 vs 60</div><div class="lbl">right first time counting items, numbers and sizes only</div></div>
 </div>
-<p><b>The plain way</b> is IRIS 5's text read once, as filmed, straight into a ticket with no questions (<a href="https://github.com/DrApkFile/dirisha/tree/main/scripts/baseline">scripts/baseline</a>). <b>Dirisha</b> reads each clip three ways, keeps the clearest ticket, and asks instead of guessing. “Right first time” means every item, number and size matches, with no question. A wrong plain ticket means the driver signs the whole order again; in Dirisha the driver taps the one wrong number, size or item (counted by <a href="https://github.com/DrApkFile/dirisha/blob/main/scripts/simulate.ts">scripts/simulate.ts</a>, a driver who only taps the buttons Dirisha shows). Within 4 taps: 126 of 128.</p>
+<p><b>The plain way</b> is IRIS 5's text read once, as filmed, straight into a ticket with no questions (<a href="https://github.com/DrApkFile/dirisha/tree/main/scripts/baseline">scripts/baseline</a>). <b>Dirisha</b> reads each clip three ways, keeps the clearest ticket, and asks instead of guessing. “Right first time” means the whole ticket matches (every item, number, size and “no X” change) with no question asked. A wrong plain ticket means the driver signs the whole order again; in Dirisha the driver taps the one wrong number, size or item (counted by <a href="https://github.com/DrApkFile/dirisha/blob/main/scripts/simulate.ts">scripts/simulate.ts</a>, a driver who only taps the buttons Dirisha shows). Within 4 taps: 126 of 128.</p>
 
 <table><tr><th>Set</th><th>Orders</th><th>Plain right</th><th>Dirisha right</th><th>Wrong, no question (plain / Dirisha)</th><th>Within 2 taps</th><th>Saved run</th></tr>
-<tr><td>Set A (avatar v2-subject-2)</td><td>40</td><td>14</td><td>19</td><td>7 / 3</td><td>27 of 32</td><td><a href="https://github.com/DrApkFile/dirisha/blob/main/eval/runs/fresh2-final.jsonl">fresh2-final.jsonl</a></td></tr>
-<tr><td>Set A (avatar v2-subject-3, never used for tuning)</td><td>40</td><td>11</td><td>18</td><td>9 / 4</td><td>23 of 32</td><td><a href="https://github.com/DrApkFile/dirisha/blob/main/eval/runs/fresh2s3-final.jsonl">fresh2s3-final.jsonl</a></td></tr>
+<tr><td>Set A (avatar v2-subject-2)</td><td>40</td><td>14</td><td>18</td><td>7 / 3</td><td>27 of 32</td><td><a href="https://github.com/DrApkFile/dirisha/blob/main/eval/runs/fresh2-final.jsonl">fresh2-final.jsonl</a></td></tr>
+<tr><td>Set A (avatar v2-subject-3, never used for tuning)</td><td>40</td><td>11</td><td>17</td><td>9 / 4</td><td>23 of 32</td><td><a href="https://github.com/DrApkFile/dirisha/blob/main/eval/runs/fresh2s3-final.jsonl">fresh2s3-final.jsonl</a></td></tr>
 <tr><td>Set B (avatar v2-subject-2)</td><td>40</td><td>19</td><td>24</td><td>4 / 2</td><td>28 of 32</td><td><a href="https://github.com/DrApkFile/dirisha/blob/main/eval/runs/fresh3-final.jsonl">fresh3-final.jsonl</a></td></tr>
 <tr><td>Set B (avatar v2-subject-3, never used for tuning)</td><td>40</td><td>16</td><td>22</td><td>4 / 2</td><td>29 of 32</td><td><a href="https://github.com/DrApkFile/dirisha/blob/main/eval/runs/fresh3s3-final.jsonl">fresh3s3-final.jsonl</a></td></tr>
 </table>
@@ -49,9 +49,9 @@ header a{font-size:14px}
 
 <h2>Check it yourself</h2>
 <pre>git clone https://github.com/DrApkFile/dirisha &amp;&amp; cd dirisha &amp;&amp; npm ci
-CAUTION=lookalike npx tsx scripts/merge-eval.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
-npx tsx scripts/simulate.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl --reads iris.5.glance,iris.5.glance@pad,iris.5.glance@padslow --swap --caution lookalike
-npx tsx scripts/score-modifiers.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
+CAUTION=lookalike,modifier npx tsx scripts/merge-eval.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
+npx tsx scripts/simulate.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl --reads iris.5.glance,iris.5.glance@pad,iris.5.glance@padslow --swap --caution lookalike,modifier
+RULES=lookalike,modifier npx tsx scripts/score-modifiers.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
 npx tsx scripts/proof.ts   # rebuilds this page</pre>
 <p>No Sign-Speak key is needed: these read the saved IRIS 5 answers. To read the clips again with IRIS 5 yourself, run <a href="https://github.com/DrApkFile/dirisha/blob/main/scripts/eval.mjs">scripts/eval.mjs</a> with a key.</p>
 
@@ -61,6 +61,7 @@ npx tsx scripts/proof.ts   # rebuilds this page</pre>
 <tr><td>Only accept items, sizes and numbers that are on the menu</td><td><span class="tag k">Kept</span></td><td>The base of every number here</td></tr>
 <tr><td>Ask instead of guessing (no size, no count, unknown item)</td><td><span class="tag k">Kept</span></td><td>Wrong with no question: 24 the plain way, 13 before the look-alike rule</td></tr>
 <tr><td>Ask “how many?” when a word IRIS 5 uses for a signed number (“see” for “two”) stands where the count should be</td><td><span class="tag k">Kept</span></td><td>Wrong with no question 13 to 11; right first time unchanged; 2 of 160 orders get one more question</td></tr>
+<tr><td>Ask “no what?” when the word after “no” is not something that item has (“no vegetables” on a burger)</td><td><span class="tag k">Kept</span></td><td>Counting “no X”: wrong with no question 13 to 11, right first time 81 to 81; 2 of 160 orders get one more question</td></tr>
 <tr><td>Fingerspelling fallback, letters matched only to the menu</td><td><span class="tag k">Kept</span></td><td>18 spelled words: 15 right, 3 asked again, 0 wrong</td></tr>
 <tr><td>Seven readings instead of three</td><td><span class="tag n">Not kept</span></td><td>47 of 80 against 46, at 2.3 times the cost</td></tr>
 <tr><td>iris.5.view or iris.5.gaze instead of glance</td><td><span class="tag n">Not kept</span></td><td>88 practice orders read once: glance 38, view 37; gaze 25 of 64 against glance 28</td></tr>

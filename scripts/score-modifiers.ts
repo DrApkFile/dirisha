@@ -12,7 +12,7 @@ for (const f of runs) for (const l of readFileSync(f!, "utf8").split("\n").filte
 const KEYS = ["iris.5.glance", "iris.5.glance@pad", "iris.5.glance@padslow"];
 const k1 = (o: any) => o.lines.map((l: any) => `${l.itemId}|${l.quantity}|${l.size ?? ""}`).sort().join(",") + "#" + o.questions.map((q: any) => q.kind).sort().join(",");
 const k2 = (o: any) => o.lines.map((l: any) => `${l.itemId}|${l.quantity}|${l.size ?? ""}|${[...l.without].sort()}|${[...l.extra].sort()}`).sort().join(",") + "#" + o.questions.map((q: any) => q.kind).sort().join(",");
-let n = 0, r1 = 0, r2 = 0, neg = 0, p1 = 0, p2 = 0, silentMods = 0, modQ = 0;
+let n = 0, r1 = 0, r2 = 0, neg = 0, p1 = 0, p2 = 0, silentMods = 0, modQ = 0, plainSilentMods = 0;
 for (const e of orders) {
   const row = rows.get(e.id); const rs = KEYS.map((k) => row?.[k]).filter((r) => r?.status === "completed");
   if (rs.length < 3) continue; n++;
@@ -27,6 +27,8 @@ for (const e of orders) {
   if (truth.lines.some((l) => l.without.length || l.extra.length)) neg++;
   if (k1(o) === wantKey1 && (e.questions.length > 0 || k2(o) === k2(truth))) r2++;
   const pl: any = parseDec28(rs[0].text);
+  const plFull = { ...pl, lines: pl.lines.map((l: any) => ({ without: [], extra: [], ...l })) };
+  if (e.questions.length === 0 && pl.complete && !(k1(pl) === wantKey1 && k2(plFull) === k2(truth))) plainSilentMods++;
   if (k1(pl) === wantKey1) { p1++; if (e.questions.length > 0 || k2({ ...pl, lines: pl.lines.map((l: any) => ({ without: [], extra: [], ...l })) }) === k2(truth)) p2++; }
 }
-console.log(`${ordersPath} ${runs[0]?.split("/").pop()}: ${n} orders, ${neg} with a "no/extra X"; right first time ${r1}; right counting "no/extra X" too ${r2}; plain ${p1} -> ${p2}; wrong with no question counting "no X" ${silentMods}; orders asked "no what?" ${modQ}`);
+console.log(`${ordersPath} ${runs[0]?.split("/").pop()}: ${n} orders, ${neg} with a "no/extra X"; right first time ${r1}; right counting "no/extra X" too ${r2}; plain ${p1} -> ${p2}; wrong with no question counting "no X" ${silentMods}; orders asked "no what?" ${modQ}; plain wrong with no question counting "no X" ${plainSilentMods}`);

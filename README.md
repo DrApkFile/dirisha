@@ -62,14 +62,14 @@ Sign-Speak's avatar signs each order, IRIS 5 reads it back, and Dirisha's order 
 
 | 160 unseen orders, IRIS 5 glance | Plain way | Dirisha | Change |
 |---|---|---|---|
-| Ticket right first time | 60 (38%) | **83 (52%)** | +14 points |
+| Ticket right first time (every item, number, size and "no X") | 60 (38%) | **81 (51%)** | +13 points |
 | Wrong ticket, no question asked | 24 (15%) | **11 (7%)** | less than half |
 | Plain orders right with at most 2 taps, no signing again | 44 of 128 (34%) | **107 of 128 (84%)** | +50 points |
 | Plain orders right with at most 4 taps | 44 of 128 | **126 of 128 (98%)** | |
 
-The table checks each item, number and size. Counting "no pickles"-style changes as well, Dirisha gets 81 of 160 right first time and the plain way 60: IRIS 5 often misreads the word after "no" ("no vegetables" for "no pickles").
+The table counts the whole ticket, "no pickles"-style changes included. IRIS 5 often misreads the word after "no" ("no vegetables" for "no pickles"), so when that word is not something the item has, Dirisha asks "No what on the burger?" instead of dropping it.
 
-By set: the first 80 went 25 to 37 right first time, the second 80 went 35 to 46. In the plain way a wrong ticket means signing the whole order again; in Dirisha the driver taps the one wrong number, size or item. Taps are counted by `scripts/simulate.ts`, a driver who only taps the buttons Dirisha shows.
+By set: the first 80 went 25 to 35 right first time, the second 80 went 35 to 46. In the plain way a wrong ticket means signing the whole order again; in Dirisha the driver taps the one wrong number, size or item. Taps are counted by `scripts/simulate.ts`, a driver who only taps the buttons Dirisha shows.
 
 **Why not 80% right first time.** On the second set, Dirisha got every one of the 46 orders where at least one of IRIS 5's three readings held the right words. In the other 34, no reading did, so nothing after IRIS 5 can recover them. Reading each clip seven ways instead of three raised that ceiling only from 46 to 49, and Dirisha's score from 46 to 47, for 2.3 times the cost. What we tried to go further, all measured in `docs/DECISIONS.md` (decisions 23 to 25): a language model reading all three readings (no gain, more wrong tickets with no question), merging readings word by word (worse), and the input changes sign-recognition research suggests: other frame rates, mirror image, more contrast, cropping, speed changes (none beat the still lead-in Dirisha already uses). Past this point the gain has to come from the recognizer, which is why every order is still signed back before the kitchen gets it.
 
@@ -91,6 +91,7 @@ Where the gain comes from (all engineering around IRIS 5, not a different model)
 | Fingerspelling for names a recognizer misses (Google's fingerspelling work targets names and addresses) | "Ask the driver to spell it" on the live camera; letters matched only to the menu | 15 of 18 spelled words right, 3 no match, 0 wrong (5 of 6 on words held back while building) |
 | Tap to choose when signing fails (sign kiosks take touch input) | Menu buttons on every question | Part of the 84% right within 2 taps |
 | Asking "how many?" when a word IRIS 5 uses for a signed number ("see" for "two") stands where the count should be | Tuned on practice orders only, then scored once | Wrong with no question 13 to 11 on the 160 unseen orders; right first time unchanged; 2 of 160 orders get one extra question |
+| Ask "no what?" when the word after "no" is not something the item has | Tuned on practice orders only, then scored once | Counting "no X": wrong with no question 13 to 11, right first time 81 to 81; 2 of 160 orders get one more question |
 | Checking the picture before reading (capture guidance) | A free light check on the live camera | Can't move these numbers: every test clip is well lit |
 | A small sign classifier of our own beside IRIS 5 | Not built: the rules ban training a competing model on Sign-Speak outputs (our test clips are Sign-Speak avatar videos), and no consented, licensed set of real signers covering this menu and its numbers was within reach | - |
 | Reading a head shake as "no" (face landmarks, MediaPipe) | Head turn tracked on all 88 practice clips | No signal: the avatars swing their heads as much on orders without "no" (at 4+ swings, 3 of 11 "no" orders caught and 10 of 77 false alarms). Not switched on |

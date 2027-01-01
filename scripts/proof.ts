@@ -18,14 +18,14 @@ const SETS = [
 type Row = { name: string; orders: string; run: string; n: number; plain: number; plainSilent: number; right: number; silent: number; asked: number; plainOrders: number; within2: number; within4: number; rightMods: number; plainMods: number };
 const rows: Row[] = [];
 for (const s of SETS) {
-  const m = run(`npx tsx scripts/merge-eval.ts ${s.orders} ${s.run}`, { CAUTION: "lookalike" });
+  const m = run(`npx tsx scripts/merge-eval.ts ${s.orders} ${s.run}`, { CAUTION: "lookalike,modifier" });
   const num = (re: RegExp) => { const x = m.match(re); if (!x) throw new Error(`no match ${re} in ${m}`); return x.slice(1).map(Number); };
   const n = num(/(\d+) orders;/)[0]!;
   const [plain, , plainSilent] = num(/plain\s+right (\d+) \((\d+)%\)\s+asked \d+\s+wrong-not-asked (\d+)/);
-  const [right, , asked, silent] = num(/\+lookalike right (\d+) \((\d+)%\)\s+asked (\d+)\s+wrong-not-asked (\d+)/);
-  const sim = run(`npx tsx scripts/simulate.ts ${s.orders} ${s.run} --reads ${READS} --swap --caution lookalike`);
+  const [right, , asked, silent] = num(/\+lookalike,modifier right (\d+) \((\d+)%\)\s+asked (\d+)\s+wrong-not-asked (\d+)/);
+  const sim = run(`npx tsx scripts/simulate.ts ${s.orders} ${s.run} --reads ${READS} --swap --caution lookalike,modifier`);
   const [w2, po, w4] = sim.match(/at most 2 taps, no signing again: (\d+)\/(\d+); at most 4 taps: (\d+)/)!.slice(1).map(Number);
-  const mod = run(`npx tsx scripts/score-modifiers.ts ${s.orders} ${s.run}`);
+  const mod = run(`npx tsx scripts/score-modifiers.ts ${s.orders} ${s.run}`, { RULES: "lookalike,modifier" });
   const [rightMods, plainMods] = [Number(mod.match(/too (\d+);/)![1]), Number(mod.match(/plain \d+ -> (\d+)/)![1])];
   rows.push({ ...s, n: n!, plain: plain!, plainSilent: plainSilent!, right: right!, silent: silent!, asked: asked!, plainOrders: po!, within2: w2!, within4: w4!, rightMods, plainMods });
 }
@@ -45,6 +45,7 @@ const ideas: [string, string, string][] = [
   ["Only accept items, sizes and numbers that are on the menu", "Kept", "The base of every number here"],
   ["Ask instead of guessing (no size, no count, unknown item)", "Kept", "Wrong with no question: 24 the plain way, 13 before the look-alike rule"],
   ["Ask “how many?” when a word IRIS 5 uses for a signed number (“see” for “two”) stands where the count should be", "Kept", "Wrong with no question 13 to 11; right first time unchanged; 2 of 160 orders get one more question"],
+  ["Ask “no what?” when the word after “no” is not something that item has (“no vegetables” on a burger)", "Kept", "Counting “no X”: wrong with no question 13 to 11, right first time 81 to 81; 2 of 160 orders get one more question"],
   ["Fingerspelling fallback, letters matched only to the menu", "Kept", "18 spelled words: 15 right, 3 asked again, 0 wrong"],
   ["Seven readings instead of three", "Not kept", "47 of 80 against 46, at 2.3 times the cost"],
   ["iris.5.view or iris.5.gaze instead of glance", "Not kept", "88 practice orders read once: glance 38, view 37; gaze 25 of 64 against glance 28"],
@@ -90,12 +91,12 @@ header a{font-size:14px}
 
 <h2>Results on ${T.n} orders nobody tuned on</h2>
 <div class="cards">
-<div class="card"><div class="big">${T.right} vs ${T.plain}</div><div class="lbl">tickets right first time (${pct(T.right, T.n)} vs ${pct(T.plain, T.n)})</div></div>
+<div class="card"><div class="big">${T.rightMods} vs ${T.plainMods}</div><div class="lbl">tickets right first time (${pct(T.rightMods, T.n)} vs ${pct(T.plainMods, T.n)}), counting every item, number, size and “no X”</div></div>
 <div class="card"><div class="big">${T.silent} vs ${T.plainSilent}</div><div class="lbl">wrong tickets with no question asked</div></div>
 <div class="card"><div class="big">${pct(T.within2, T.plainOrders)} vs ${pct(plainRightOnPlainOrders, T.plainOrders)}</div><div class="lbl">plain orders right within 2 taps, no signing again (${T.within2} vs ${plainRightOnPlainOrders} of ${T.plainOrders})</div></div>
-<div class="card"><div class="big">${T.rightMods} vs ${T.plainMods}</div><div class="lbl">right first time counting “no pickles”-style changes too</div></div>
+<div class="card"><div class="big">${T.right} vs ${T.plain}</div><div class="lbl">right first time counting items, numbers and sizes only</div></div>
 </div>
-<p><b>The plain way</b> is IRIS 5's text read once, as filmed, straight into a ticket with no questions (<a href="${tree("scripts/baseline")}">scripts/baseline</a>). <b>Dirisha</b> reads each clip three ways, keeps the clearest ticket, and asks instead of guessing. “Right first time” means every item, number and size matches, with no question. A wrong plain ticket means the driver signs the whole order again; in Dirisha the driver taps the one wrong number, size or item (counted by <a href="${blob("scripts/simulate.ts")}">scripts/simulate.ts</a>, a driver who only taps the buttons Dirisha shows). Within 4 taps: ${T.within4} of ${T.plainOrders}.</p>
+<p><b>The plain way</b> is IRIS 5's text read once, as filmed, straight into a ticket with no questions (<a href="${tree("scripts/baseline")}">scripts/baseline</a>). <b>Dirisha</b> reads each clip three ways, keeps the clearest ticket, and asks instead of guessing. “Right first time” means the whole ticket matches (every item, number, size and “no X” change) with no question asked. A wrong plain ticket means the driver signs the whole order again; in Dirisha the driver taps the one wrong number, size or item (counted by <a href="${blob("scripts/simulate.ts")}">scripts/simulate.ts</a>, a driver who only taps the buttons Dirisha shows). Within 4 taps: ${T.within4} of ${T.plainOrders}.</p>
 
 <table><tr><th>Set</th><th>Orders</th><th>Plain right</th><th>Dirisha right</th><th>Wrong, no question (plain / Dirisha)</th><th>Within 2 taps</th><th>Saved run</th></tr>
 ${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.n}</td><td>${r.plain}</td><td>${r.right}</td><td>${r.plainSilent} / ${r.silent}</td><td>${r.within2} of ${r.plainOrders}</td><td><a href="${blob(r.run)}">${r.run.split("/").pop()}</a></td></tr>`).join("\n")}
@@ -112,9 +113,9 @@ ${rows.map((r) => `<tr><td><a href="${blob(r.run)}">${r.run}</a></td><td>${dateO
 
 <h2>Check it yourself</h2>
 <pre>git clone ${REPO} &amp;&amp; cd dirisha &amp;&amp; npm ci
-CAUTION=lookalike npx tsx scripts/merge-eval.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
-npx tsx scripts/simulate.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl --reads ${READS} --swap --caution lookalike
-npx tsx scripts/score-modifiers.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
+CAUTION=lookalike,modifier npx tsx scripts/merge-eval.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
+npx tsx scripts/simulate.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl --reads ${READS} --swap --caution lookalike,modifier
+RULES=lookalike,modifier npx tsx scripts/score-modifiers.ts eval/fresh3-orders.json eval/runs/fresh3-final.jsonl
 npx tsx scripts/proof.ts   # rebuilds this page</pre>
 <p>No Sign-Speak key is needed: these read the saved IRIS 5 answers. To read the clips again with IRIS 5 yourself, run <a href="${blob("scripts/eval.mjs")}">scripts/eval.mjs</a> with a key.</p>
 

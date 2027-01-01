@@ -20,4 +20,4 @@ If a word still won't come through, the driver can spell it. IRIS 5 reads the le
 
 The crew never has to sign. They tap a reply, and it comes back to the driver in sign, on the same screen.
 
-We tested on a hundred and sixty orders nobody tuned on, against the plain way of piping IRIS 5's words straight into a ticket. Dirisha got eighty-three right first time, against sixty. Wrong tickets that slipped through with no question fell from twenty-four to eleven. And with two taps or fewer, eighty-four percent were right, against thirty-four. No recognizer hears every sign, so the driver always gets the last word.
+We tested on a hundred and sixty orders nobody tuned on, against the plain way of piping IRIS 5's words straight into a ticket. Dirisha got eighty-one right first time, against sixty. Wrong tickets that slipped through with no question fell from twenty-four to eleven. And with two taps or fewer, eighty-four percent were right, against thirty-four. No recognizer hears every sign, so the driver always gets the last word.

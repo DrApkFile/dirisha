@@ -88,4 +88,4 @@ export function withCaution(picked: ParsedOrder, readings: readonly string[], ru
 }
 
 /** The rules the live site applies (decision 28: Kene switched the look-alike rule on, Jan 1). */
-export const LIVE_RULES: readonly CautionRule[] = ["lookalike"];
+export const LIVE_RULES: readonly CautionRule[] = ["lookalike", "modifier"];
