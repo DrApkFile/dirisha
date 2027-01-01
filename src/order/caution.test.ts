@@ -18,3 +18,21 @@ describe("asking on a number look-alike", () => {
     expect(withCaution(plain, [], [])).toBe(plain);
   });
 });
+
+describe("asking no what", () => {
+  it("asks which topping when the word after 'no' is not one the item has", async () => {
+    const text = "Three burgers with no vegetables.";
+    const o = withCaution(parseOrder(text), [], ["modifier"], text);
+    expect(o.lines[0]).toMatchObject({ itemId: "burger", quantity: 3 });
+    expect(o.questions[0]).toMatchObject({ kind: "needs_modifier", itemId: "burger", mode: "without" });
+    const { answerModifier } = await import("./parse");
+    const a = answerModifier(o, 0, "pickle");
+    expect(a.complete).toBe(true);
+    expect(a.lines[0]!.without).toEqual(["pickle"]);
+  });
+  it("leaves 'no thank you' and real toppings alone", () => {
+    for (const text of ["A burger, no thank you.", "A burger with no onions."]) {
+      expect(withCaution(parseOrder(text), [], ["modifier"], text).questions).toHaveLength(0);
+    }
+  });
+});

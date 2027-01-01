@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { correctTranscript } from "./order/confusions";
 import { selectTranscript } from "./order/select";
 import { addItem, dismissQuestion, removeLine, setQuantity, setSize } from "./order/edit";
-import { answerItem, answerQuantity, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
+import { answerItem, answerModifier, answerQuantity, answerSize, askFor, formatCents, parseOrder, readBack, type ParsedOrder, type Question } from "./order/parse";
 import { MENU, isSized, priceOf, type Size } from "./order/menu";
 import { openLaneCall, type LaneCall } from "./realtime/laneCall";
 import { checkFrame } from "./realtime/framing";
@@ -125,7 +125,7 @@ export function App() {
   const take = useCallback((h: Heard) => {
     // The crew's own correction is taken as typed; IRIS 5's text first gets its known mix-ups undone.
     const fixed = h.source === "typed" ? { text: h.text, changes: [] } : correctTranscript(h.text);
-    const parsed = withCaution(parseOrder(fixed.text), [], LIVE_RULES);
+    const parsed = withCaution(parseOrder(fixed.text), [], LIVE_RULES, fixed.text);
     setHeard(h);
     setOrder(parsed);
     setEditing(false);
@@ -265,6 +265,13 @@ export function App() {
   function tapSize(i: number, size: Size) {
     if (!order) return;
     const next = answerSize(order, i, size);
+    setOrder(next);
+    setStep(next.complete ? "heard" : "asking");
+  }
+
+  function tapModifier(i: number, m: string | null) {
+    if (!order) return;
+    const next = answerModifier(order, i, m);
     setOrder(next);
     setStep(next.complete ? "heard" : "asking");
   }
@@ -429,7 +436,7 @@ export function App() {
           {order && order.questions.length > 0 && (
             <div className="asks" aria-live="polite">
               {order.questions.map((q, i) => (
-                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onQuantity={(n) => tapQuantity(i, n)} onDismiss={() => apply(dismissQuestion(order, i))} onSign={() => void sign(askFor(q))} onSpell={call.current && (q.kind === "unknown_item" || q.kind === "ambiguous_item") ? () => { spellFor.current = i; setSpelling(true); void sign("Please fingerspell it, letter by letter."); } : undefined} spelling={spelling && spellFor.current === i} />
+                <QuestionCard key={`${q.kind}-${i}-${q.heard}`} q={q} onSize={(s) => tapSize(i, s)} onItem={(n) => tapItem(i, n)} onQuantity={(n) => tapQuantity(i, n)} onModifier={(m) => tapModifier(i, m)} onDismiss={() => apply(dismissQuestion(order, i))} onSign={() => void sign(askFor(q))} onSpell={call.current && (q.kind === "unknown_item" || q.kind === "ambiguous_item") ? () => { spellFor.current = i; setSpelling(true); void sign("Please fingerspell it, letter by letter."); } : undefined} spelling={spelling && spellFor.current === i} />
               ))}
             </div>
           )}
@@ -515,7 +522,7 @@ export function App() {
                 {order.questions.map((q, i) => (
                   <li key={`q${i}`} className="pending">
                     <span className="qty">?</span>
-                    <span className="item">{q.kind === "needs_size" ? `${q.name}: size not given` : q.kind === "needs_quantity" ? `${q.name}: how many?` : `Unclear: “${q.heard}”`}</span>
+                    <span className="item">{q.kind === "needs_size" ? `${q.name}: size not given` : q.kind === "needs_quantity" ? `${q.name}: how many?` : q.kind === "needs_modifier" ? `${q.name}: ${q.mode === "without" ? "no" : "extra"} what?` : `Unclear: “${q.heard}”`}</span>
                     <span className="price">—</span>
                   </li>
                 ))}
@@ -605,7 +612,7 @@ function itemCount(o: ParsedOrder): string {
   return `${n} ${n === 1 ? "item" : "items"}`;
 }
 
-function QuestionCard({ q, onSize, onItem, onQuantity, onDismiss, onSign, onSpell, spelling }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onQuantity: (n: number) => void; onDismiss: () => void; onSign: () => void; onSpell?: (() => void) | undefined; spelling?: boolean }) {
+function QuestionCard({ q, onSize, onItem, onQuantity, onModifier, onDismiss, onSign, onSpell, spelling }: { q: Question; onSize: (s: Size) => void; onItem: (name: string) => void; onQuantity: (n: number) => void; onModifier: (m: string | null) => void; onDismiss: () => void; onSign: () => void; onSpell?: (() => void) | undefined; spelling?: boolean }) {
   return (
     <div className="ask">
       <div className="ask-text">
@@ -619,6 +626,8 @@ function QuestionCard({ q, onSize, onItem, onQuantity, onDismiss, onSign, onSpel
         {q.kind === "needs_size" && (["small", "medium", "large"] as const).map((s) => <button key={s} onClick={() => onSize(s)}>{s[0]!.toUpperCase() + s.slice(1)}</button>)}
         {q.kind === "ambiguous_item" && q.options.map((o) => <button key={o} onClick={() => onItem(o)}>{o}</button>)}
         {q.kind === "needs_quantity" && [1, 2, 3, 4, 5, 6].map((n) => <button key={n} className="num" onClick={() => onQuantity(n)}>{n}</button>)}
+        {q.kind === "needs_modifier" && q.options.map((o) => <button key={o} onClick={() => onModifier(o)}>{o[0]!.toUpperCase() + o.slice(1)}</button>)}
+        {q.kind === "needs_modifier" && <button className="ghost" onClick={() => onModifier(null)}>Nothing</button>}
         {q.kind === "unknown_item" && MENU.map((m) => <button key={m.id} onClick={() => onItem(m.name)}>{m.name.replace(/ \(\d+\)$/, "")}</button>)}
         {(q.kind === "unknown_item" || q.kind === "ambiguous_item") && <button className="ghost" onClick={onDismiss}>{q.kind === "unknown_item" ? "Not an item" : "None of these"}</button>}
         <button className="ghost" onClick={onSign}>Sign this question</button>
